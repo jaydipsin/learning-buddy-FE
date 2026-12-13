@@ -1,5 +1,5 @@
 import { CommonModule } from "@angular/common";
-import { ChangeDetectorRef, Component, inject } from "@angular/core";
+import { Component, inject, input, model } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { ChatStore } from "../store/chat.store";
 import { ChatService } from "../service/chat.service";
@@ -12,21 +12,21 @@ import { ChatService } from "../service/chat.service";
     imports: [CommonModule, FormsModule]
 })
 export class ChatComponent {
-    private cdr = inject(ChangeDetectorRef);
     chatStore = inject(ChatStore);
     chatService = inject(ChatService);
 
-    chatMessage: string = '';
+    readonly embedded = input(false);
+    readonly draft = model('');
 
     sendQuickPrompt(text: string) {
-        this.chatMessage = text;
+        this.draft.set(text);
         this.sendMessage();
     }
 
     async sendMessage() {
-        if (this.chatMessage.trim()) {
-            const message = this.chatMessage;
-            this.chatMessage = '';
+        if (this.draft().trim()) {
+            const message = this.draft();
+            this.draft.set('');
             this.chatStore.chatWithAiMentor(message);
         }
     }

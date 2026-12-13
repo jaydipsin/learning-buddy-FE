@@ -15,14 +15,30 @@ export const dashboardStore = signalStore({ providedIn: "root" },
     withMethods((store, dashboardService = inject(DashboardService)) => ({
         getDashboardData: rxMethod<void>(
             pipe(
-                tap(() => patchState(store, { isLoading: true })),
+                tap(() => patchState(store, { ...initialDashboardState, isLoading: true })),
                 switchMap(() => dashboardService.getDashboardDetails().pipe(
                     tap((response) => {
-                        patchState(store, { ...response, isLoading: false });
+                        if (!Array.isArray(response?.recentMockTests)) {
+                            throw new Error('Dashboard response is missing attempt history.');
+                        }
+                        const suggestions = response.recommendations;
+                        patchState(store, {
+                            ...response,
+                            recommendations: {
+                                weakTopics: suggestions?.weakTopics ?? [],
+                                nextSteps: suggestions?.nextSteps ?? [],
+                                suggestedResources: suggestions?.suggestedResources ?? [],
+                            },
+                            strengthAreas: response.strengthAreas ?? [],
+                            needsImprovementAreas: response.needsImprovementAreas ?? [],
+                            whatToDoNext: response.whatToDoNext ?? [],
+                            isLoading: false,
+                            loadFailed: false,
+                        });
                     }),
                     catchError((err) => {
                         console.error('Failed to load dashboard details:', err);
-                        patchState(store, { isLoading: false });
+                        patchState(store, { isLoading: false, loadFailed: true });
                         return of(null);
                     })
                 ))

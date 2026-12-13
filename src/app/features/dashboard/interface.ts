@@ -1,5 +1,6 @@
 export interface IDashboardInitialState {
   isLoading: boolean;
+  loadFailed: boolean;
   userName: string;
   airRank: number; // AI-generated rank for the user based on their performance
   lastMockTestDetails: ILastMockTestDetails | null;
@@ -23,8 +24,8 @@ export interface IDashboardInitialState {
 
   recentMockTests: {
     _id: string;
-    date: Date;
-    score: number;
+    date?: string | null;
+    score?: number | null;
     percentile: number;
     mockTestType: string;
     mockTestLabel: string;
@@ -48,7 +49,7 @@ export interface IDashboardInitialState {
 }
 
 export interface ILastMockTestDetails {
-  date: Date | null;
+  date?: string | null;
   scoreDetails: {
     score: number;
     marksObtained: number;

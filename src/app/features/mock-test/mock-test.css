@@ -101,18 +101,7 @@
   text-transform: uppercase;
 }
 
-.back-button {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  color: var(--color-text-muted);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  transition: color var(--duration-fast) var(--ease-smooth), border-color var(--duration-fast) var(--ease-smooth), background-color var(--duration-fast) var(--ease-smooth);
-}
+.back-button { min-width: var(--touch-target); padding: var(--space-2); }
 
 .back-button svg,
 .timer svg,
@@ -238,23 +227,6 @@
   font-weight: 800;
 }
 
-.review-button {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 36px;
-  padding: 7px 9px;
-  color: var(--color-text-muted);
-  background: transparent;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  font: inherit;
-  font-size: 0.625rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: color var(--duration-fast) var(--ease-smooth), border-color var(--duration-fast) var(--ease-smooth), background-color var(--duration-fast) var(--ease-smooth);
-}
-
 .review-button.reviewing {
   color: var(--color-warning);
   border-color: var(--color-warning);
@@ -273,27 +245,6 @@
   font-weight: 650;
   line-height: 1.6;
   letter-spacing: -0.015em;
-}
-
-.equation-space {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 56px;
-  margin-top: 24px;
-  padding: 12px 14px;
-  color: var(--color-text-subtle);
-  background: var(--color-bg-subtle);
-  border: 1px dashed var(--color-border);
-  border-radius: var(--radius-sm);
-  font-size: 0.625rem;
-  font-weight: 650;
-}
-
-.workspace-line {
-  width: 80px;
-  height: 1px;
-  background: var(--color-border);
 }
 
 .options {
@@ -372,18 +323,6 @@
 
 .action-status:not(:empty) {
   color: var(--color-success);
-}
-
-.btn-secondary,
-.btn-primary {
-  min-height: 42px;
-}
-
-.btn-secondary:disabled,
-.btn-primary:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-  box-shadow: none;
 }
 
 .attempt-rail {

@@ -170,7 +170,7 @@
               type="button"
               class="btn-primary w-full py-3 text-sm font-bold shadow-md cursor-pointer"
               (click)="startMockTest()">
-              <span>Launch Mock Test</span>
+              <span>{{ activeMockTest.activeAttempt() ? 'Resume test' : 'Launch Mock Test' }}</span>
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3"/>
               </svg>

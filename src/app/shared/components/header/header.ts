@@ -4,11 +4,12 @@ import { RouterModule, Router } from '@angular/router';
 import { ToastrService } from 'ngx-toastr';
 import { appStore } from '../../../core/store/app.store';
 import { AvatarComponent } from '../ui/avatar/avatar';
+import { StudyIcon } from '../ui/study-icon';
 
 @Component({
   selector: 'app-header',
   standalone: true,
-  imports: [CommonModule, RouterModule, AvatarComponent],
+  imports: [CommonModule, RouterModule, AvatarComponent, StudyIcon],
   templateUrl: './header.html',
   styleUrls: ['./header.css']
 })
@@ -22,9 +23,9 @@ export class HeaderComponent implements OnInit {
 
   get activeCourseName(): string {
     const courses = this.store.appData()?.userDetails?.course;
-    if (!courses || courses.length === 0) return 'NEET 2026';
+    if (!courses || courses.length === 0) return '';
     const active = courses.find((c: any) => c.isCurrentlyActive);
-    return active ? active.name : courses[0].name || 'NEET 2026';
+    return active?.name || courses[0].name || '';
   }
 
   get userName(): string {
@@ -32,8 +33,8 @@ export class HeaderComponent implements OnInit {
     return user?.userName || user?.email?.split('@')[0] || 'Learning Buddy';
   }
 
-  get streak(): number {
-    return this.store.appData()?.userDetails?.streak ?? 0;
+  get streak(): number | undefined {
+    return this.store.appData()?.userDetails?.streak;
   }
 
   get isPremium(): boolean {
@@ -58,11 +59,6 @@ export class HeaderComponent implements OnInit {
     document.body.classList.toggle('dark', this.isDarkMode);
     localStorage.setItem('theme', this.isDarkMode ? 'dark' : 'light');
 
-    this.toastr.success(
-      `Switched to ${this.isDarkMode ? 'Dark' : 'Light'} Mode`,
-      'Theme Updated',
-      { timeOut: 1500, positionClass: 'toast-top-right' }
-    );
   }
 
   toggleProfileMenu() {

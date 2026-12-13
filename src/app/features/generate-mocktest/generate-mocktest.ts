@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { ToastrService } from 'ngx-toastr';
 import { appStore } from '../../core/store/app.store';
+import { ActiveMockTestService } from '../../core/services/active-mock-test.service';
 import {
   MockTestGenerationJob,
   MockTestGenerationService,
@@ -41,6 +42,7 @@ export class GenerateMockTest implements OnInit {
   private toastr = inject(ToastrService);
   private router = inject(Router);
   private mockTestGeneration = inject(MockTestGenerationService);
+  readonly activeMockTest = inject(ActiveMockTestService);
   readonly store = inject(appStore);
 
   testType = signal<'pyq' | 'subject' | 'custom'>('pyq');
@@ -180,6 +182,13 @@ export class GenerateMockTest implements OnInit {
   }
 
   startMockTest(): void {
+    const ongoing = this.activeMockTest.activeAttempt();
+    if (ongoing) {
+      this.activeMockTest.resume(ongoing.attemptId);
+      return;
+    }
+    if (this.isLaunching()) return;
+
     if (this.testType() === 'pyq' && this.selectedYears().length === 0) {
       this.toastr.error('Please select at least one PYQ year to generate the test.', 'Configuration Incomplete');
       return;
@@ -257,6 +266,7 @@ export class GenerateMockTest implements OnInit {
     } catch (error) {
       this.isLaunching.set(false);
       this.launchProgress.set(0);
+      void this.activeMockTest.refresh();
       const message = error instanceof Error ? error.message : 'Failed to generate mock test.';
       this.toastr.error(message, 'Generation Error');
       console.error('Mock test generation failed:', error);

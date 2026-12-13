@@ -4,6 +4,7 @@ import { Component, computed, inject, OnDestroy, OnInit, signal } from '@angular
 import { ActivatedRoute, Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { BASE_BACKEND_URL } from '../../../enviroment/enviroment';
+import { ActiveMockTestService } from '../../core/services/active-mock-test.service';
 import {
   QuestionNavPaletteComponent,
   QuestionPaletteItem,
@@ -51,6 +52,7 @@ export class MockTest implements OnInit, OnDestroy {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly http = inject(HttpClient);
+  private readonly mockTest = inject(ActiveMockTestService);
   private attemptId = '';
   private testId = '';
   private deadline = 0;
@@ -65,12 +67,14 @@ export class MockTest implements OnInit, OnDestroy {
   readonly failedImages = signal<Set<string>>(new Set());
   readonly isLoadingQuestion = signal(true);
   readonly isSubmitting = signal(false);
+  readonly isConfirmingEnd = signal(false);
   readonly isComplete = signal(false);
   readonly error = signal('');
   readonly feedback = signal<'idle' | 'saved' | 'marked'>('idle');
   readonly remainingSeconds = signal(0);
 
   readonly currentQuestion = computed(() => this.loadedQuestions()[this.currentIndex()]);
+  readonly isLastQuestion = computed(() => this.currentIndex() === this.loadedQuestions().length - 1);
   readonly subjects = computed(() => [...new Set(this.loadedQuestions().map((q) => q.subject))].join(', '));
   readonly answeredCount = computed(() => this.submitted().size);
   readonly progressPercent = computed(() => this.loadedQuestions().length
@@ -117,6 +121,8 @@ export class MockTest implements OnInit, OnDestroy {
       }
       this.answers.set(answers);
       this.submitted.set(new Set(Object.keys(answers)));
+      const firstUnanswered = attempt.questions.findIndex((question) => !answers[question.id]);
+      if (firstUnanswered >= 0) this.currentIndex.set(firstUnanswered);
       this.remainingSeconds.set(attempt.remainingSeconds);
       this.isComplete.set(attempt.status !== 'in-progress' && attempt.status !== 'expired');
       if (attempt.status === 'expired') {
@@ -183,15 +189,27 @@ export class MockTest implements OnInit, OnDestroy {
         this.submitted.update((submitted) => new Set(submitted).add(question.id));
       }
       this.feedback.set('saved');
-      if (this.currentIndex() === this.loadedQuestions().length - 1) {
-        await this.completeRequest();
-      } else {
+      if (!this.isLastQuestion()) {
         this.currentIndex.update((index) => index + 1);
       }
     } catch (error) {
       this.error.set(this.errorMessage(error, 'Your answer could not be saved. Please try again.'));
     } finally {
       this.isSubmitting.set(false);
+    }
+  }
+
+  async requestFinish(): Promise<void> {
+    if (this.isConfirmingEnd() || this.isSubmitting() || this.isComplete()) return;
+    this.isConfirmingEnd.set(true);
+    try {
+      if (await this.mockTest.confirmEnd(this.answeredCount(), this.loadedQuestions().length)) {
+        await this.finishAttempt();
+      }
+    } catch {
+      this.error.set('Unable to open the confirmation. Please try again.');
+    } finally {
+      this.isConfirmingEnd.set(false);
     }
   }
 
@@ -209,10 +227,9 @@ export class MockTest implements OnInit, OnDestroy {
   }
 
   private async completeRequest(): Promise<void> {
-    await firstValueFrom(this.http.post(
-      `${BASE_BACKEND_URL}/api/test/attempts/${encodeURIComponent(this.attemptId)}/complete`, {},
-    ));
+    await this.mockTest.complete(this.attemptId);
     this.isComplete.set(true);
+    this.remainingSeconds.set(0);
     this.stopTimer();
   }
 

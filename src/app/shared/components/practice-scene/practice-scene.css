@@ -14,3 +14,7 @@ model-viewer.ready { opacity: 1; }
 .crystal i, .crystal b { position: absolute; inset: 0; }
 .crystal i { background: var(--studio-amber); clip-path: polygon(0 25%,50% 50%,50% 100%,0 75%); }
 .crystal b { background: var(--studio-copper); clip-path: polygon(100% 25%,50% 50%,50% 100%,100% 75%); }
+:host(.compact) { min-block-size: 0; min-width: 0; pointer-events: none; }
+:host(.compact) .chart { width: 100%; }
+:host(.compact) .orbits { color: var(--workspace-orbit); }
+:host(.compact) .orbits circle:first-child { fill: var(--workspace-lilac); }

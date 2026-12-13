@@ -1,280 +1,211 @@
-<div class="dashboard-page anim-view">
-  
-  <!-- Diagnostic Dashboard Header -->
-  <header class="dashboard-header">
-    <div class="header-titles">
-      <div class="header-headline-row">
-        <h1 class="page-title">Performance Diagnostic</h1>
-        <app-badge variant="blue" size="sm" [dot]="true" text="AIR Target 99%"></app-badge>
-      </div>
-      <p class="page-subtitle">
-        Welcome back, <span class="font-semibold text-[var(--color-text-main)]">{{ userDisplayName() }}</span> • Real-time syllabus accuracy & pacing
-      </p>
-    </div>
-
-    <div class="header-actions">
-      <a routerLink="/student/mock-test" class="btn-primary header-cta">
-        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
-        </svg>
-        <span>Generate Mock Test</span>
-      </a>
-    </div>
+<div class="dashboard">
+  <header class="greeting">
+    <h1>{{ name() ? 'Welcome back, ' + name() : 'Your dashboard' }}</h1>
+    <span class="today"><app-study-icon name="calendar" />{{ today | date:'EEE, d MMMM' }}</span>
   </header>
 
-  <!-- Loading State Shimmer -->
-  @if (isLoading()) {
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
-      <app-skeleton-loader variant="stat" [count]="4"></app-skeleton-loader>
+  @if (store.loadFailed()) {
+    <div class="load-error" role="alert">
+      <p>Your dashboard couldn’t load. Try again to see your activity.</p>
+      <button class="btn-secondary" (click)="store.getDashboardData()">Try again</button>
     </div>
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-      <div class="lg:col-span-2">
-        <app-skeleton-loader variant="card" [count]="2"></app-skeleton-loader>
-      </div>
-      <div>
-        <app-skeleton-loader variant="card" [count]="1"></app-skeleton-loader>
-      </div>
-    </div>
-  } @else {
-
-    <!-- Primary 4-Stat Metric Row (Clean 2x2 Grid on Mobile, 4x1 on Desktop) -->
-    <section class="stat-metrics-grid" aria-label="Key Performance Indicators">
-      
-      <!-- Metric 1: Latest Score -->
-      <app-stat-card
-        label="Score"
-        [value]="latestScore().scored"
-        [subtitle]="'/ ' + latestScore().total"
-        [progress]="latestScore().percentage"
-        [badge]="{ text: latestScore().percentage + '%', variant: 'blue' }"
-        [footerLeft]="latestScore().correct + ' Correct'"
-        [footerRight]="latestScore().wrong + ' Wrong'">
-      </app-stat-card>
-
-      <!-- Metric 2: Percentile Cohort -->
-      <app-stat-card
-        label="Percentile"
-        [value]="percentile() + '%'"
-        [progress]="percentile()"
-        [badge]="{ text: '+2.8%', variant: 'green' }"
-        trend="up"
-        trendValue="Target 99%"
-        footerLeft="Top 10% Batch"
-        footerRight="National">
-      </app-stat-card>
-
-      <!-- Metric 3: AIR Rank Projection -->
-      <app-stat-card
-        label="AIR Rank"
-        [value]="'#' + airRank()"
-        [progress]="85"
-        progressColor="var(--color-xp)"
-        [badge]="{ text: '< 500', variant: 'purple' }"
-        footerLeft="National Level"
-        footerRight="Top 1.5k">
-      </app-stat-card>
-
-      <!-- Metric 4: Pacing & Time Velocity -->
-      <app-stat-card
-        label="Time Spent"
-        [value]="timeVelocity().spentMin + 'm'"
-        [subtitle]="'/ ' + timeVelocity().totalMin + 'm'"
-        [progress]="(timeVelocity().spentMin / timeVelocity().totalMin) * 100"
-        progressColor="var(--color-success)"
-        [badge]="{ text: '12m Left', variant: 'green' }"
-        footerLeft="90% Attempted"
-        footerRight="18 Skipped">
-      </app-stat-card>
-
-    </section>
-
-    <!-- Main Diagnostic Grid (2-Column Main + 1-Column Copilot Sidebar) -->
-    <div class="dashboard-main-grid">
-      
-      <!-- Primary Diagnostics (Left 2 Columns) -->
-      <div class="diagnostics-primary-col">
-        
-        <!-- Subject Mastery Section -->
-        <section class="card-base section-card" aria-label="Subject Mastery Analysis">
-          <div class="section-card-header">
-            <div>
-              <h2 class="section-card-title">Subject Mastery Diagnostics</h2>
-              <p class="section-card-desc">Sectional accuracy versus benchmark targets across standard exam structure</p>
-            </div>
-            <app-badge variant="blue" size="sm" text="180 Qs"></app-badge>
-          </div>
-
-          <div class="subject-grid">
-            @for (sub of subjects(); track sub.name) {
-              <div class="subject-card">
-                <div class="subject-card-top">
-                  <div>
-                    <h3 class="subject-title">{{ sub.name }}</h3>
-                    <span class="subject-pace-tag">{{ sub.avgTime }} min/q</span>
-                  </div>
-                  <app-progress-ring 
-                    [value]="sub.accuracy" 
-                    size="sm"
-                    [color]="sub.accuracy >= 75 ? 'var(--color-success)' : sub.accuracy >= 60 ? 'var(--color-primary)' : 'var(--color-warning)'">
-                  </app-progress-ring>
-                </div>
-
-                <div class="subject-metrics-list">
-                  <div class="subject-metric-row">
-                    <span>Score</span>
-                    <span class="font-mono font-bold text-[var(--color-text-main)]">{{ sub.correct }} / {{ sub.total }}</span>
-                  </div>
-                  <div class="subject-metric-row">
-                    <span>Target Goal</span>
-                    <span class="font-mono font-semibold">{{ sub.targetAccuracy }}%</span>
-                  </div>
-                </div>
-
-                <app-progress-bar 
-                  [value]="sub.accuracy" 
-                  [height]="5" 
-                  [showHeader]="false"
-                  [color]="sub.accuracy >= 75 ? 'var(--color-success)' : sub.accuracy >= 60 ? 'var(--color-primary)' : 'var(--color-warning)'">
-                </app-progress-bar>
-              </div>
-            }
-          </div>
-        </section>
-
-        <!-- Strengths vs Needs Work Matrix (2 Columns) -->
-        <section class="strengths-weaknesses-grid" aria-label="High-Yield Topics Diagnostic">
-          
-          <!-- High-Yield Strengths -->
-          <div class="card-base section-card">
-            <div class="section-card-header">
-              <h3 class="section-card-title">High-Yield Strengths</h3>
-              <app-badge variant="green" size="sm" text="Dominant"></app-badge>
-            </div>
-
-            <div class="topic-list">
-              @for (item of strengths(); track item.topic) {
-                <div class="topic-item">
-                  <div class="topic-info">
-                    <p class="topic-title">{{ item.topic }}</p>
-                    <span class="topic-category">{{ item.subject }}</span>
-                  </div>
-                  <span class="topic-score text-[var(--color-success)] font-mono font-bold">{{ item.accuracy }}%</span>
-                </div>
-              }
-            </div>
-          </div>
-
-          <!-- Needs Improvement -->
-          <div class="card-base section-card">
-            <div class="section-card-header">
-              <h3 class="section-card-title">Focus & Remediation</h3>
-              <app-badge variant="red" size="sm" text="Focus"></app-badge>
-            </div>
-
-            <div class="topic-list">
-              @for (item of weaknesses(); track item.topic) {
-                <div class="topic-item">
-                  <div class="topic-info">
-                    <p class="topic-title">{{ item.topic }}</p>
-                    <span class="topic-category">{{ item.subject }}</span>
-                  </div>
-                  <div class="text-right">
-                    <span class="topic-score text-[var(--color-danger)] font-mono font-bold">{{ item.accuracy }}%</span>
-                    <span class="topic-trend text-[var(--color-danger)]">{{ item.trend }}</span>
-                  </div>
-                </div>
-              }
-            </div>
-          </div>
-
-        </section>
-
-        <!-- Recent Mock Tests History -->
-        <section class="card-base section-card" aria-label="Recent Mock Tests">
-          <div class="section-card-header">
-            <div>
-              <h2 class="section-card-title">Recent Test Simulations</h2>
-              <p class="section-card-desc">Historical test scores and chronological progression</p>
-            </div>
-            <a routerLink="/student/mock-test" class="section-link">
-              All Tests &rarr;
-            </a>
-          </div>
-
-          <div class="test-history-list">
-            @for (test of recentTests(); track test.name) {
-              <div class="test-history-row">
-                <div class="test-info">
-                  <div class="test-name-row">
-                    <h4 class="test-title">{{ test.name }}</h4>
-                    <app-badge variant="blue" size="sm" [text]="test.type"></app-badge>
-                  </div>
-                  <span class="test-date">{{ test.date }}</span>
-                </div>
-
-                <div class="test-score-group">
-                  <div class="text-right">
-                    <span class="font-mono font-bold text-[var(--color-text-main)] text-sm">{{ test.score }}/{{ test.total }}</span>
-                    <span class="block text-[10px] text-[var(--color-text-muted)] font-mono">{{ Math.round((test.score / test.total) * 100) }}%</span>
-                  </div>
-                  <app-badge 
-                    [variant]="test.delta >= 0 ? 'green' : 'red'" 
-                    size="sm" 
-                    [text]="(test.delta >= 0 ? '+' : '') + test.delta + '%'">
-                  </app-badge>
-                </div>
-              </div>
-            }
-          </div>
-        </section>
-
-      </div>
-
-      <!-- Strategic Insights & AI Tutor Sidebar (Right 1 Column) -->
-      <aside class="copilot-sidebar" aria-label="Strategic Study Copilot">
-        
-        <!-- What To Do Next Cards -->
-        <section class="card-base section-card">
-          <div class="section-card-header">
-            <h3 class="section-card-title">What To Do Next</h3>
-            <app-badge variant="teal" size="sm" text="AI Insights"></app-badge>
-          </div>
-
-          <div class="insights-stack">
-            @for (insight of insights(); track insight.title) {
-              <div 
-                class="insight-card"
-                [ngClass]="insight.actionType === 'danger' ? 'insight-danger' : insight.actionType === 'warning' ? 'insight-warning' : 'insight-success'">
-                <h4 class="insight-title">{{ insight.title }}</h4>
-                <p class="insight-desc">{{ insight.description }}</p>
-                <div class="insight-action-row">
-                  <a routerLink="/student/mock-test" class="insight-action-btn">
-                    {{ insight.action }} &rarr;
-                  </a>
-                </div>
-              </div>
-            }
-          </div>
-        </section>
-
-        <!-- AI Study Buddy Box -->
-        <section class="card-base section-card p-0 overflow-hidden" aria-label="AI Tutor Chat">
-          <div class="px-4 pt-3.5 pb-2.5 border-b border-[var(--color-border)] flex items-center justify-between">
-            <div class="flex items-center gap-2">
-              <span class="text-xs font-bold text-[var(--color-text-main)]">AI Study Buddy</span>
-              <app-badge variant="teal" size="sm" [dot]="true" text="Online"></app-badge>
-            </div>
-            <a routerLink="/student/chat" class="text-xs text-[var(--color-primary)] font-semibold hover:underline">
-              Fullscreen &rarr;
-            </a>
-          </div>
-          <app-chat></app-chat>
-        </section>
-
-      </aside>
-
-    </div>
-
   }
 
+  <ng-template #feedback let-message>
+    @if (store.isLoading()) {
+      <app-skeleton-loader aria-label="Loading" variant="text" [count]="1" />
+    } @else {
+      <p>{{ statusMessage() || message }}</p>
+    }
+  </ng-template>
+
+  <ng-template #practice>
+    <app-dashboard-practice-card />
+  </ng-template>
+
+  <ng-template #metrics>
+    @let test = result();
+    @let score = test?.score;
+    @let percentile = test?.percentile;
+    @let marks = test?.details?.scoreDetails;
+    @let elapsed = test?.details?.attemptDetails?.timeTaken;
+    @let limit = test?.details?.attemptDetails?.timeLimit;
+    <section class="metrics" aria-label="Performance overview" [attr.aria-busy]="store.isLoading()" [appDashboardMotion]="test">
+      <app-stat-card label="Score" icon="score"
+        [value]="score != null ? (score | number:'1.0-1') + '%' : '—'"
+        [progress]="score != null && score >= 0 && score <= 100 ? score : undefined"
+        [footerLeft]="statusMessage() || (marks?.marksObtained != null && marks?.totalMarks
+          ? (marks?.marksObtained | number:'1.0-1') + ' / ' + marks?.totalMarks + ' marks'
+          : score != null ? 'Latest submitted test' : 'No score recorded yet.')" />
+      <app-stat-card label="Percentile" icon="target"
+        [value]="(percentile | number:'1.0-1') ?? '—'" [progress]="percentile ?? undefined"
+        [footerLeft]="statusMessage() || (percentile != null ? 'Latest submitted test' : 'No cohort comparison yet.')" />
+      <app-stat-card label="All India rank" icon="trophy"
+        [value]="store.airRank() > 0 ? '#' + (store.airRank() | number) : '—'"
+        [footerLeft]="statusMessage() || (store.airRank() > 0 ? 'Your reported AIR' : 'No rank published yet.')" />
+      <app-stat-card label="Time spent" icon="clock"
+        [value]="elapsed != null ? (elapsed | timeFormat:'seconds') : '—'"
+        [subtitle]="elapsed != null && limit ? '/ ' + (limit | timeFormat:'seconds') : undefined"
+        [footerLeft]="statusMessage() || (elapsed != null ? 'Latest submitted test' : 'No timed attempt recorded yet.')" />
+    </section>
+  </ng-template>
+
+  <ng-template #progress>
+    <section class="panel progress">
+      <h2>Latest result</h2>
+      @if (statusMessage()) {
+        <ng-container [ngTemplateOutlet]="feedback" />
+      } @else if (result(); as test) {
+        <div class="score-line">
+          @if (test.score != null && test.score >= 0) {
+            <app-progress-ring aria-hidden="true" [size]="48" [value]="test.score" [showLabel]="false"
+              color="var(--workspace-violet)" trackColor="var(--studio-ink)" />
+          }
+          <div>
+            @if (test.score != null) {
+              <strong class="score">{{ test.score | number:'1.0-1' }}%</strong>
+            } @else { <strong>No score recorded for this attempt.</strong> }
+            <p class="muted">{{ test.title || 'Mock test' }}</p>
+            <small>{{ test.date | date:'mediumDate' }}</small>
+          </div>
+        </div>
+        @if (test.details?.questionAnalysis; as analysis) {
+          <dl>
+            @if (analysis.correctAnswers != null) { <div><dt>Correct answers</dt><dd>{{ analysis.correctAnswers }}</dd></div> }
+            @if (analysis.wrongAnswers != null) { <div><dt>Incorrect answers</dt><dd>{{ analysis.wrongAnswers }}</dd></div> }
+          </dl>
+        }
+        <app-score-trend [attempts]="store.recentMockTests()" />
+      } @else {
+        <div class="guide">
+          <span class="result-icon"><app-study-icon name="score" /></span>
+          <p>Finish a mock test to see your score here.</p>
+        </div>
+      }
+    </section>
+  </ng-template>
+
+  <ng-template #history>
+    <section class="panel history">
+      <div class="history-heading">
+        <h2>Recent mock tests</h2>
+        <a class="text-link" routerLink="/student/mock-test">Set up a test</a>
+      </div>
+      @if (statusMessage() || !store.recentMockTests().length) {
+        <ng-container [ngTemplateOutlet]="feedback"
+          [ngTemplateOutletContext]="{ $implicit: 'A fresh page! Your first attempt will go here.' }" />
+      } @else {
+          <ul>
+            @for (test of store.recentMockTests(); track test._id) {
+              <li class="test-row">
+                <span class="file-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 3h8l4 4v14H6z M14 3v5h4 M9 12h6m-6 4h4"/></svg></span>
+                <div class="test-name"><strong>{{ test.mockTestLabel || 'Mock test' }}</strong>
+                  <small>@if (test.mockTestType) { {{ test.mockTestType }} · }{{ test.date ? (test.date | date:'mediumDate') : 'No submission recorded' }}</small>
+                </div>
+                @if (test.date && test.score != null) {
+                  <span class="history-score" [attr.aria-label]="'Score ' + test.score + ' percent'">{{ test.score | number:'1.0-1' }}%</span>
+                }
+              </li>
+            }
+          </ul>
+      }
+    </section>
+  </ng-template>
+
+  <ng-template #record>
+    <div class="record">
+      <ng-container [ngTemplateOutlet]="history" />
+      <ng-container [ngTemplateOutlet]="progress" />
+    </div>
+  </ng-template>
+
+  <ng-template #subjects>
+    <section class="panel subject-report" [appDashboardMotion]="subjectReport()">
+      <h2>Subject mastery</h2>
+      @if (subjectReport(); as report) {
+        <small>Subject scores from {{ report.date | date:'mediumDate' }}</small>
+        @for (subject of report.subjects; track $index) {
+          <div>
+            <div class="subject"><span>{{ subject.subjectName }}</span><strong>{{ subject.score | number:'1.0-1' }}%</strong></div>
+            <app-progress-bar [value]="subject.score" [showHeader]="false" />
+            @if (subject.averageTimePerQuestion > 0) {
+              <small>{{ subject.averageTimePerQuestion | timeFormat:'seconds' }} per question on average</small>
+            }
+          </div>
+        }
+      } @else {
+        <ng-container [ngTemplateOutlet]="feedback"
+          [ngTemplateOutletContext]="{ $implicit: 'No subject breakdown yet. This is where you’ll see how each subject went.' }" />
+      }
+    </section>
+  </ng-template>
+
+  <ng-template #topics>
+    <div class="topic-pair">
+      <section class="panel">
+        <h2>Your strengths</h2>
+        @for (item of store.strengthAreas(); track $index) {
+          <div class="subject"><span>{{ item.topic }}</span>
+            @if (item.score != null) { <strong>{{ item.score | number:'1.0-1' }}%</strong> }
+          </div>
+        } @empty {
+          <ng-container [ngTemplateOutlet]="feedback"
+            [ngTemplateOutletContext]="{ $implicit: 'Your strong suits are still undercover. No topic strengths recorded yet.' }" />
+        }
+      </section>
+      <section class="panel">
+        <h2>Topics to revisit</h2>
+        @for (item of store.needsImprovementAreas(); track $index) {
+          <div class="subject"><span>{{ item.topic }}<small>{{ item.subject }}</small></span>
+            @if (item.score != null) { <strong>{{ item.score | number:'1.0-1' }}%</strong> }
+          </div>
+        }
+        @for (topic of additionalWeakTopics(); track $index) { <p>{{ topic }}</p> }
+        @if (!store.needsImprovementAreas().length && !additionalWeakTopics().length) {
+          <ng-container [ngTemplateOutlet]="feedback"
+            [ngTemplateOutletContext]="{ $implicit: 'No topics flagged for a second look yet.' }" />
+        }
+      </section>
+    </div>
+  </ng-template>
+
+  <ng-template #nextSteps>
+    <section class="panel">
+      <h2>What to do next</h2>
+      @for (item of store.whatToDoNext(); track $index) {
+        <div><h3>{{ item.action }}</h3><p>{{ item.details }}</p>
+          <a routerLink="/student/mock-test" class="text-link">{{ item.tag || 'Set up a test' }}</a>
+        </div>
+      }
+      @for (step of store.recommendations().nextSteps; track $index) { <p>{{ step }}</p> }
+      @if (store.recommendations().suggestedResources.length) {
+        <div><h3>Suggested resources</h3>
+          @for (resource of store.recommendations().suggestedResources; track $index) { <p>{{ resource }}</p> }
+        </div>
+      }
+      @if (!store.whatToDoNext().length && !store.recommendations().nextSteps.length && !store.recommendations().suggestedResources.length) {
+        <ng-container [ngTemplateOutlet]="feedback"
+          [ngTemplateOutletContext]="{ $implicit: 'No personal recommendations yet. Pick a subject you’re curious about for your next mock test.' }" />
+      }
+    </section>
+  </ng-template>
+
+  <ng-template #mentor>
+    <section class="panel mentor" [appDashboardMotion]="chatOpen()">
+      <div class="mentor-heading">
+        <span class="mentor-icon"><app-study-icon name="spark" /></span>
+        <h2>AI study mentor</h2>
+      </div>
+      <p>Ask about a question or work through a mistake.</p>
+      <div class="mentor-actions">
+        <button class="btn-secondary" [attr.aria-expanded]="chatOpen()" (click)="chatOpen.set(!chatOpen())">{{ chatOpen() ? 'Close chat' : 'Ask a question' }}</button>
+        <a routerLink="/student/chat" class="text-link">Full chat</a>
+      </div>
+      @if (chatOpen()) { <app-chat [embedded]="true" [(draft)]="chatDraft" /> }
+    </section>
+  </ng-template>
+
+  @let sections = {practice, metrics, record, subjects, topics, nextSteps, mentor};
+  <app-dashboard-mobile *appPlatform="'mobile'" [sections]="sections" />
+  <app-dashboard-desktop *appPlatform="'desktop'" [sections]="sections" />
 </div>

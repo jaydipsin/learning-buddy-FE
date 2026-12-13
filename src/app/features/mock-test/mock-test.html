@@ -1,7 +1,7 @@
 <div class="attempt-page">
   <header class="attempt-header">
     <div class="attempt-title">
-      <button type="button" class="back-button" aria-label="Exit mock test" (click)="exitTest()">
+      <button type="button" class="btn-secondary back-button" aria-label="Exit mock test" (click)="exitTest()">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18 9 12l6-6" /></svg>
       </button>
       <div>
@@ -53,7 +53,7 @@
               <span class="question-number font-mono">Q{{ currentIndex() + 1 }}</span>
               <span class="subject-label">{{ question.subject }}</span>
             </div>
-            <button type="button" class="review-button" [class.reviewing]="marked().has(question.id)" (click)="toggleMark()">
+            <button type="button" class="btn-secondary review-button" [class.reviewing]="marked().has(question.id)" [attr.aria-pressed]="marked().has(question.id)" (click)="toggleMark()">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-2.9-5.6 2.9 1.1-6.2L3 9.6l6.2-.9L12 3Z" /></svg>
               {{ marked().has(question.id) ? 'Marked for review' : 'Mark for review' }}
             </button>
@@ -105,12 +105,16 @@
               @if (feedback() === 'marked') { Saved for review }
               @if (!answers()[question.id] && feedback() === 'idle') { Choose an answer to continue }
             </div>
-            <button type="button" class="btn-primary" [disabled]="!answers()[question.id] || isSubmitting() || remainingSeconds() === 0 || questionHasImageError(question)" (click)="submitAndContinue()">
-              @if (isSubmitting()) { Saving... } @else if (currentIndex() === loadedQuestions().length - 1) { Save &amp; finish } @else { Save &amp; next }
-              @if (!isSubmitting()) {
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" /></svg>
-              }
-            </button>
+            @if (isLastQuestion() && submitted().has(question.id)) {
+              <button type="button" class="btn-primary" [disabled]="isSubmitting() || isConfirmingEnd()" (click)="requestFinish()">Finish test</button>
+            } @else {
+              <button type="button" class="btn-primary" [disabled]="!answers()[question.id] || isSubmitting() || remainingSeconds() === 0 || questionHasImageError(question)" (click)="submitAndContinue()">
+                @if (isSubmitting()) { Saving... } @else if (isLastQuestion()) { Save answer } @else { Save &amp; next }
+                @if (!isSubmitting()) {
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" /></svg>
+                }
+              </button>
+            }
           </div>
         </section>
       }
@@ -148,7 +152,7 @@
       @if (loadedQuestions().length && !isComplete()) {
         <section class="finish-panel card-base">
           <p>Only saved answers count. Unanswered questions will be skipped.</p>
-          <button type="button" class="btn-secondary" [disabled]="isSubmitting()" (click)="finishAttempt()">Finish test</button>
+          <button type="button" class="btn-secondary" [disabled]="isSubmitting() || isConfirmingEnd()" (click)="requestFinish()">Finish test</button>
         </section>
       }
     </aside>

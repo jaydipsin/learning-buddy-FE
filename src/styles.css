@@ -10,15 +10,18 @@
 @import '@ionic/angular/css/flex-utils.css';
 @import '@ionic/angular/css/display.css';
 @import 'tailwindcss';
+@import '@fontsource-variable/outfit/wght.css';
+@import '@fontsource-variable/dm-sans/wght.css';
+@import '@fontsource-variable/jetbrains-mono/wght.css';
 @import './theme/foundation.css';
 @import './theme/toast.css';
 
 @layer base {
   :root {
     color-scheme: light;
-    --font-heading: 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-    --font-body: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+    --font-heading: 'Outfit Variable', system-ui, sans-serif;
+    --font-body: 'DM Sans Variable', system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
     --text-caption: 0.75rem;
     --text-label: 0.8125rem;
     --text-body: 0.9375rem;
@@ -47,6 +50,8 @@
     --focus-width: 2px;
     --focus-offset: 3px;
     --control-height: 48px;
+    --action-radius: 12px;
+    --action-text: 0.875rem;
     --touch-target: 44px;
     --control-padding-inline: 16px;
     --disabled-opacity: 0.5;
@@ -144,6 +149,15 @@
     --streak-on-accent: #34220b;
     --mascot-surface: #eeebff;
     --studio-sky: #201b40;
+    --dashboard-hero: #40337c;
+    --workspace-navy: #202035;
+    --workspace-violet: #6250dc;
+    --workspace-lilac: #e5e0ff;
+    --workspace-ink: #292146;
+    --workspace-line: #47465d;
+    --workspace-orbit: #b8a9f0;
+    --workspace-canvas: #f8f8fc;
+    --workspace-title: clamp(1.85rem, 1.35rem + 1.5vw, 2.65rem);
     --studio-disc: #383058;
     --studio-grid: rgb(196 177 251 / 0.08);
     --studio-orbit: #797099;
@@ -177,6 +191,10 @@
   }
 
   body.dark {
+    --workspace-canvas: var(--color-bg);
+    --workspace-lilac: #393351;
+    --workspace-ink: #f3eeff;
+    --workspace-orbit: #857aa1;
     color-scheme: dark;
     --color-bg: #17132a;
     --color-bg-subtle: #211a36;
