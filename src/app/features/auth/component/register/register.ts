@@ -1,7 +1,7 @@
 import { Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
 import { ReactiveFormsModule, FormArray, FormControl } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
-import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthFormService } from '../../../../core/services/auth.form.service';
 import { AuthService } from '../../../../core/services/auth.service';
 import { authStore } from '../../store/auth.store';
@@ -31,7 +31,6 @@ export class Register {
   readonly registerForm = this.forms.createRegisterForm();
   readonly loginForm = this.forms.createLoginForm();
   readonly forgotPasswordForm = this.forms.createForgotPasswordForm();
-  readonly forgotStatus = toSignal(this.forgotPasswordForm.statusChanges, { initialValue: this.forgotPasswordForm.status });
   readonly courseFormArray = this.registerForm.controls['course'] as FormArray;
   readonly screen = signal<Screen>('login');
   readonly heading = computed(() => headings[this.screen()]);
@@ -46,14 +45,12 @@ export class Register {
 
   constructor() {
     this.store.clearFormError();
-    this.store.loadStorage();
     effect(() => {
-      if (!this.store.accessToken() && this.store.userData()) {
+      if (this.store.pendingEmail()) {
         this.screen.set('verify');
       }
     });
     inject(ActivatedRoute).queryParams.pipe(takeUntilDestroyed()).subscribe(params => {
-      if (params['token']) this.store.loginWithToken(params['token']);
       if (params['error']) this.feedback.set('Google sign-in did not finish. Please try again.');
     });
   }
@@ -81,7 +78,8 @@ export class Register {
     this.loginForm.markAllAsTouched();
     if (this.loginForm.invalid) return;
     this.verificationBack = 'login';
-    this.store.login(this.loginForm.value);
+    const { email, password } = this.loginForm.value;
+    void this.store.login({ email: email.trim().toLowerCase(), password });
   }
 
   chooseCourses() {
@@ -103,13 +101,23 @@ export class Register {
   register() {
     if (this.busy()) return;
     this.clearFeedback();
+    this.registerForm.markAllAsTouched();
+    if (this.registerForm.invalid) {
+      this.open('signup');
+      return;
+    }
     if (!this.courseFormArray.length) {
       this.feedback.set('Choose at least one course to create your account.');
       return;
     }
     const data = this.registerForm.value;
     this.verificationBack = 'signup';
-    this.store.register({ ...data, role: data.role.toLowerCase() });
+    void this.store.register({
+      ...data,
+      userName: data.userName.trim(),
+      email: data.email.trim().toLowerCase(),
+      role: data.role.toLowerCase(),
+    });
   }
 
   onOtpInput(event: Event, index: number) {
@@ -120,7 +128,7 @@ export class Register {
       this.fillCode(code, input);
       return;
     }
-    const value = input.value.slice(-1);
+    const value = input.value.replace(/\D/g, '').slice(-1);
     input.value = value;
     this.otp.update(digits => digits.map((digit, i) => i === index ? value : digit));
     if (value) (input.nextElementSibling as HTMLInputElement | null)?.focus();
@@ -150,33 +158,30 @@ export class Register {
     (input.parentElement?.lastElementChild as HTMLInputElement | null)?.focus();
   }
 
-  resendOtp() {
+  async resendOtp() {
     if (this.busy()) return;
     this.clearFeedback();
-    this.resending.set(true);
-    const userData = this.store.userData();
-    if (!userData) {
+    const email = this.store.pendingEmail();
+    if (!email) {
       this.feedback.set('Sign in again to request another code.');
       return;
     }
-    const payload = {
-      email: userData.email,
-      userName: userData.userName,
-      course: this.registerForm.get('course')?.value || userData.course || [],
-      role: userData.role,
-      password: this.registerForm.get('password')?.value || this.loginForm.get('password')?.value || 'viewonly123!',
-      confirmPassword: this.registerForm.get('confirmPassword')?.value || this.loginForm.get('password')?.value || 'viewonly123!',
-    };
-    this.store.register(payload);
+    this.resending.set(true);
+    try {
+      await this.store.resendOtp(email);
+      if (!this.store.formError()) this.otp.set(['', '', '', '', '', '']);
+    } finally {
+      this.resending.set(false);
+    }
   }
 
   verify() {
     if (this.busy()) return;
     this.clearFeedback();
     this.resending.set(false);
-    const email = this.store.userData()?.email || this.registerForm.value.email || this.loginForm.value.email;
+    const email = this.store.pendingEmail();
     const otp = this.otp().join('');
-    if (!email || otp.length !== 6) {
+    if (!email || !/^\d{6}$/.test(otp)) {
       this.feedback.set(email ? 'Enter the full six-digit code.' : 'Sign in again to verify your email.');
       return;
     }
@@ -193,7 +198,7 @@ export class Register {
     this.forgotPasswordForm.markAllAsTouched();
     if (this.forgotPasswordForm.invalid) return;
     this.isForgotLoading.set(true);
-    this.authService.forgotPassword(this.forgotPasswordForm.value.email)
+    this.authService.forgotPassword(this.forgotPasswordForm.value.email.trim().toLowerCase())
       .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
         next: res => {
           this.isForgotLoading.set(false);

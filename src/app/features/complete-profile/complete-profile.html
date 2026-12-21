@@ -19,6 +19,9 @@
       </div>
 
       <form class="auth-form" [formGroup]="completeProfileForm">
+        @if (store.formError()) {
+          <p class="field-error" role="alert">{{ store.formError() }}</p>
+        }
         @if (currentStep() === 1) {
           <div class="auth-field">
             <label class="auth-label">Choose an avatar</label>
@@ -42,6 +45,11 @@
         @if (currentStep() === 2) {
           <div class="auth-field">
             <label class="auth-label">Select your courses</label>
+            @if (store.coursesLoading()) {
+              <p class="field-hint" role="status">Loading courses…</p>
+            } @else if (!courses().length) {
+              <button class="btn-secondary" type="button" (click)="store.getAllCourses()">Reload courses</button>
+            }
             <div class="course-grid">
               @for (course of courses(); track course._id) {
                 <button class="course-option" [class.selected]="isCourseSelected(course._id)" (click)="toggleCourse(course._id)" type="button">
@@ -85,9 +93,10 @@
         @if (currentStep() > 1) {
           <button class="auth-back" (click)="handleBack()">Back</button>
         }
-        <button class="auth-submit" (click)="handleNext()" [disabled]="store.isLoading()">
-          {{ currentStep() === 2 ? 'Complete setup' : 'Next' }}
+        <button class="auth-submit" (click)="handleNext()" [disabled]="store.isLoading() || store.coursesLoading()">
+          {{ store.isLoading() ? 'Saving…' : currentStep() === 2 ? 'Complete setup' : 'Next' }}
         </button>
+        <button class="btn-secondary" type="button" (click)="store.logOut()" [disabled]="store.isLoading()">Sign out</button>
       </div>
 
     </div>

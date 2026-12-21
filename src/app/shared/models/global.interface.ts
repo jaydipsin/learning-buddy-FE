@@ -11,10 +11,10 @@ export interface IAppData {
 export interface IUserProfile {
   id: string;
   email: string;
-  avatar:string;
+  avatar?: string;
   userName: string;
-  role: Role;
-  themePreference: 'light' | 'dark';
+  role: Role | Lowercase<Role> | null;
+  themePreference?: 'light' | 'dark';
   course: {
     id: string;
     name: string;
@@ -26,6 +26,7 @@ export interface IUserProfile {
   }[];
   streak: number;
   isPremium: boolean;
+  isUserVerified: boolean;
 }
 
 // Local storage interface

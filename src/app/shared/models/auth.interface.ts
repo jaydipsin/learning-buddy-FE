@@ -10,6 +10,7 @@ export interface Iregistrationpayload {
   email: string;
   userName: string;
   password: string;
+  confirmPassword: string;
   course: string[];
   role: Role;
 }
@@ -35,4 +36,15 @@ export interface IRegisterResponse {
   data: {
     userData: IUserProfile;
   };
+}
+
+export interface ITokenResponse {
+  message: string;
+  data: { accessToken: string };
+}
+
+export interface ICompleteProfilePayload {
+  userName: string;
+  course: string[];
+  avatar?: string;
 }

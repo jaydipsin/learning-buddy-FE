@@ -1,10 +1,11 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterModule, Router } from '@angular/router';
+import { RouterModule } from '@angular/router';
 import { ToastrService } from 'ngx-toastr';
 import { appStore } from '../../../core/store/app.store';
 import { AvatarComponent } from '../ui/avatar/avatar';
 import { StudyIcon } from '../ui/study-icon';
+import { authStore } from '../../../features/auth/store/auth.store';
 
 @Component({
   selector: 'app-header',
@@ -18,7 +19,7 @@ export class HeaderComponent implements OnInit {
   isProfileMenuOpen = false;
 
   private toastr = inject(ToastrService);
-  private router = inject(Router);
+  readonly auth = inject(authStore);
   readonly store = inject(appStore);
 
   get activeCourseName(): string {
@@ -67,12 +68,11 @@ export class HeaderComponent implements OnInit {
 
   comingSoon(featureName: string) {
     this.isProfileMenuOpen = false;
-    if (featureName === 'Logout') {
-      localStorage.removeItem('token');
-      this.toastr.success('Logged out successfully', 'Goodbye!');
-      this.router.navigate(['/auth']);
-    } else {
-      this.toastr.info(`${featureName} feature will be available soon!`, 'Coming Soon');
-    }
+    this.toastr.info(`${featureName} feature will be available soon!`, 'Coming Soon');
+  }
+
+  signOut() {
+    this.isProfileMenuOpen = false;
+    void this.auth.logOut();
   }
 }

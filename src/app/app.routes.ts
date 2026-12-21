@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { authGuard, restrictLoginGuard } from './core/gurd/auth.guard';
+import { authGuard } from './core/gurd/auth.guard';
 import { Layout } from './features/layout/layout';
       
 export const routes: Routes = [
@@ -7,11 +7,17 @@ export const routes: Routes = [
     path: '',
     component: Layout,
     canActivate: [authGuard],
+    canActivateChild: [authGuard],
     children: [
       {
         path: '',
         redirectTo: 'student/dashboard',
         pathMatch: 'full',
+      },
+      {
+        path: 'profile',
+        loadComponent: () => import('./features/profile/profile').then(c => c.Profile),
+        title: 'Profile',
       },
       {
         path: 'student/dashboard',
@@ -54,7 +60,6 @@ export const routes: Routes = [
   {
     path: 'auth',
     loadChildren: () => import('./features/auth/auth.routes').then(r => r.AUTH_ROUTES),
-    canActivate: [restrictLoginGuard],
   },
   {
     path: 'reset-password',

@@ -1,6 +1,6 @@
 <app-auth-layout [heading]="heading()"
   [step]="screen() === 'signup' ? 1 : screen() === 'courses' ? 2 : 0"
-  [description]="screen() === 'verify' ? 'Enter the six-digit code sent to ' + (store.userData()?.email || 'your email address') + '.' :
+  [description]="screen() === 'verify' ? 'Enter the six-digit code sent to ' + (store.pendingEmail() || 'your email address') + '.' :
     screen() === 'forgot' ? 'We’ll email you a link to reset your password.' :
     screen() === 'courses' ? 'Select the exams you’re preparing for.' :
     screen() === 'login' ? 'Sign in to continue your practice.' : ''">
@@ -83,7 +83,7 @@
         <form class="flow" [formGroup]="forgotPasswordForm" (ngSubmit)="sendForgotPasswordLink()">
           <app-auth-field [group]="forgotPasswordForm" fieldId="forgot-email" name="email" label="Email address"
             type="email" autocomplete="email" placeholder="you@example.com" />
-          <button type="submit" class="btn-primary btn-block" [disabled]="isForgotLoading() || forgotStatus() !== 'VALID'" [attr.aria-busy]="isForgotLoading()">
+          <button type="submit" class="btn-primary btn-block" [disabled]="isForgotLoading()" [attr.aria-busy]="isForgotLoading()">
             {{ isForgotLoading() ? 'Sending link…' : 'Send reset link' }}
           </button>
           <button class="btn-secondary btn-block" type="button" [disabled]="isForgotLoading()" (click)="open('login')">Back to sign in</button>

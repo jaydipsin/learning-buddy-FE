@@ -21,6 +21,7 @@ import { ScoreTrend } from './score-trend';
 
 @Component({
   selector: 'app-dashboard',
+  providers: [dashboardStore],
   imports: [DatePipe, DecimalPipe, NgTemplateOutlet, RouterLink, PlatformDirective, ProgressBarComponent,
     ProgressRingComponent, SkeletonLoaderComponent, StatCardComponent, TimeFormatPipe, ChatComponent,
     DashboardDesktop, DashboardMobile, DashboardPracticeCard, StudyIcon, DashboardMotion, ScoreTrend],

@@ -38,8 +38,8 @@
             <a routerLink="/student/dashboard" (click)="isProfileMenuOpen = false">Dashboard</a>
             <a routerLink="/student/mock-test" (click)="isProfileMenuOpen = false">Mock tests</a>
             <a routerLink="/student/chat" (click)="isProfileMenuOpen = false">AI Study Buddy</a>
-            <a routerLink="/auth/complete-profile" (click)="isProfileMenuOpen = false">Course settings</a>
-            <button type="button" (click)="comingSoon('Logout')">Sign out</button>
+            <a routerLink="/profile" (click)="isProfileMenuOpen = false">Course settings</a>
+            <button type="button" (click)="signOut()" [disabled]="auth.isLoading()">Sign out</button>
           </div>
         }
       </div>
