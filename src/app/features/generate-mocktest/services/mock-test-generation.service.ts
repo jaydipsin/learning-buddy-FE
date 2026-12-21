@@ -1,6 +1,6 @@
 import { inject, Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { firstValueFrom } from 'rxjs';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { firstValueFrom, timeout } from 'rxjs';
 import { BASE_BACKEND_URL } from '../../../../enviroment/enviroment';
 import { authStore } from '../../../features/auth/store/auth.store';
 
@@ -8,6 +8,7 @@ export interface MockTestGenerationPayload {
   courseId: string;
   subject?: string[];
   pyqYears?: number[];
+  benchmarkPaper?: 'neet-2020-e1';
   difficulty?: 'easy' | 'medium' | 'hard' | 'adaptive';
   isPublic: boolean;
 }
@@ -32,6 +33,7 @@ interface StartMockTestResponse {
 export class MockTestGenerationService {
   private readonly http = inject(HttpClient);
   private readonly auth = inject(authStore);
+  private readonly jobsUrl = BASE_BACKEND_URL + '/api/test/mock-test-jobs/';
 
   async generate(
     payload: MockTestGenerationPayload,
@@ -44,11 +46,23 @@ export class MockTestGenerationService {
       ),
     );
 
-    return this.streamJob(response.data.jobId, onProgress);
+    const jobUrl = this.jobsUrl + encodeURIComponent(response.data.jobId);
+    let job: MockTestGenerationJob;
+    try {
+      job = await this.streamJob(jobUrl, onProgress);
+    } catch {
+      // A lost progress stream doesn't cancel the server job. Read that same job before offering a retry.
+      job = await this.pollJob(jobUrl, onProgress);
+    }
+    if (job.status === 'failed') throw new Error(job.error || 'Mock-test generation failed.');
+    if (!job.attemptId || !job.questionIds?.length) {
+      throw new Error('Mock-test generation ended without a usable attempt.');
+    }
+    return job;
   }
 
   private async streamJob(
-    jobId: string,
+    jobUrl: string,
     onProgress: (job: MockTestGenerationJob) => void,
   ): Promise<MockTestGenerationJob> {
     const token = this.auth.accessToken();
@@ -56,63 +70,58 @@ export class MockTestGenerationService {
       throw new Error('Your session has expired. Please sign in again.');
     }
 
-    const response = await fetch(
-      `${BASE_BACKEND_URL}/api/test/mock-test-jobs/${jobId}/events`,
-      {
+    const controller = new AbortController();
+    let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
+    try {
+      const response = await fetch(jobUrl + '/events', {
+        signal: controller.signal,
         headers: {
           Accept: 'text/event-stream',
           Authorization: `Bearer ${token}`,
         },
-      },
-    );
+      });
+      if (!response.ok || !response.body) throw new Error('Unable to open the progress stream.');
+      reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
 
-    if (!response.ok) {
-      throw new Error(`Unable to connect to mock-test generation (${response.status}).`);
+      while (true) {
+        const { done, value } = await reader.read();
+        buffer += decoder.decode(value, { stream: !done });
+        const events = buffer.split(/\r?\n\r?\n/);
+        buffer = events.pop() || '';
+        for (const rawEvent of events) {
+          const job = this.parseEvent(rawEvent);
+          if (!job) continue;
+          onProgress(job);
+          if (job.status === 'failed' || job.status === 'completed') return job;
+        }
+        if (done) throw new Error('Progress stream closed before generation finished.');
+      }
+    } finally {
+      controller.abort();
+      reader?.releaseLock();
     }
+  }
 
-    if (!response.body) {
-      throw new Error('Mock-test progress streaming is not supported by this browser.');
-    }
-
-    const reader = response.body.getReader();
-    const decoder = new TextDecoder();
-    let buffer = '';
-    let completedJob: MockTestGenerationJob | null = null;
-
+  private async pollJob(
+    jobUrl: string,
+    onProgress: (job: MockTestGenerationJob) => void,
+  ): Promise<MockTestGenerationJob> {
     while (true) {
-      const { done, value } = await reader.read();
-      buffer += decoder.decode(value || new Uint8Array(), { stream: !done });
-
-      const events = buffer.split('\n\n');
-      buffer = events.pop() || '';
-
-      for (const rawEvent of events) {
-        const job = this.parseEvent(rawEvent);
-        if (!job) {
-          continue;
-        }
-
+      try {
+        const { data: job } = await firstValueFrom(
+          this.http.get<StartMockTestResponse>(jobUrl).pipe(timeout({ first: 2500 })),
+        );
         onProgress(job);
-
-        if (job.status === 'failed') {
-          throw new Error(job.error || 'Mock-test generation failed.');
-        }
-
-        if (job.status === 'completed') {
-          completedJob = job;
+        if (job.status === 'completed' || job.status === 'failed') return job;
+      } catch (error) {
+        if (error instanceof HttpErrorResponse && error.status >= 400 && error.status < 500) {
+          throw error;
         }
       }
-
-      if (completedJob || done) {
-        break;
-      }
+      await new Promise((resolve) => setTimeout(resolve, 1500));
     }
-
-    if (!completedJob?.questionIds?.length) {
-      throw new Error('Mock-test generation ended without returning questions.');
-    }
-
-    return completedJob;
   }
 
   private parseEvent(rawEvent: string): MockTestGenerationJob | null {

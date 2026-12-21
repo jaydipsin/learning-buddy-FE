@@ -1,11 +1,13 @@
-import { Component, inject, OnInit, computed, signal } from '@angular/core';
+import { Component, DestroyRef, inject, OnInit, computed, signal } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
 import { CommonModule } from '@angular/common';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { ToastrService } from 'ngx-toastr';
 import { appStore } from '../../core/store/app.store';
 import { ActiveMockTestService } from '../../core/services/active-mock-test.service';
 import {
   MockTestGenerationJob,
+  MockTestGenerationPayload,
   MockTestGenerationService,
 } from './services/mock-test-generation.service';
 import {
@@ -41,7 +43,10 @@ export interface SubjectOption {
 export class GenerateMockTest implements OnInit {
   private toastr = inject(ToastrService);
   private router = inject(Router);
+  private route = inject(ActivatedRoute);
+  readonly fullPaper = signal(false);
   private mockTestGeneration = inject(MockTestGenerationService);
+  private readonly destroyRef = inject(DestroyRef);
   readonly activeMockTest = inject(ActiveMockTestService);
   readonly store = inject(appStore);
 
@@ -106,12 +111,28 @@ export class GenerateMockTest implements OnInit {
   }
 
   ngOnInit(): void {
-    console.log('User Course Info:', this.store.appData());
+    const params = this.route.snapshot.queryParamMap;
+    if (params.get('paper') === 'neet-2020-e1') this.chooseFullPaper(true);
+    const subject = params.get('subject')?.trim();
+    if (subject && subject.length <= 80) {
+      const id = subject.toLowerCase();
+      this.onTestTypeChange('subject');
+      if (!this.subjects().some(s => s.id === id)) {
+        this.subjects.update(rows => [...rows, { id, name: subject, icon: '', checked: true }]);
+      }
+      this.onSubjectSelectionChange([id]);
+    }
+  }
+
+  chooseFullPaper(checked: boolean) {
+    this.fullPaper.set(checked);
+    if (checked) this.selectedYears.set([2020]);
   }
 
   onTestTypeChange(type: string): void {
     const t = type as 'pyq' | 'subject' | 'custom';
     this.testType.set(t);
+    this.fullPaper.set(false);
 
     if (t === 'pyq') {
       this.subjects.update((subs) =>
@@ -131,6 +152,7 @@ export class GenerateMockTest implements OnInit {
   }
 
   onYearSelectionChange(years: (string | number)[]): void {
+    this.fullPaper.set(false);
     this.selectedYears.set(years as number[]);
   }
 
@@ -141,19 +163,15 @@ export class GenerateMockTest implements OnInit {
   }
 
   get totalQuestions(): number {
-    if (this.testType() === 'pyq') {
-      return 90;
-    }
-    const count = this.subjects().filter((s) => s.checked).length;
-    return count * 30;
+    if (this.fullPaper()) return 180;
+    if (this.testType() === 'pyq') return 90;
+    return this.subjects().filter((s) => s.checked).length * 30;
   }
 
   get timeLimitMinutes(): number {
-    if (this.testType() === 'pyq') {
-      return 180;
-    }
-    const count = this.subjects().filter((s) => s.checked).length;
-    return count * 60;
+    if (this.fullPaper()) return 180;
+    if (this.testType() === 'pyq') return 180;
+    return this.subjects().filter((s) => s.checked).length * 60;
   }
 
   get attemptMode(): string {
@@ -163,18 +181,22 @@ export class GenerateMockTest implements OnInit {
   }
 
   get estimatedPercentileRange(): string {
-    const t = this.testType();
-    const d = this.difficulty();
-    if (t === 'custom') {
-      if (d === 'easy') return '85 - 92%';
-      if (d === 'medium') return '78 - 86%';
-      if (d === 'hard') return '70 - 80%';
-      return '82 - 90%';
+    if (this.testType() !== 'custom') return '78 - 86%';
+    switch (this.difficulty()) {
+      case 'easy':
+        return '85 - 92%';
+      case 'medium':
+        return '78 - 86%';
+      case 'hard':
+        return '70 - 80%';
+      default:
+        return '82 - 90%';
     }
-    return '78 - 86%';
   }
 
   getSelectedSubjectsSummary(): string {
+    if (this.fullPaper()) return 'Physics, Chemistry, Biology';
+    if (this.testType() === 'pyq') return 'Subjects in the selected papers';
     const checked = this.subjects()
       .filter((s) => s.checked)
       .map((s) => s.name);
@@ -210,19 +232,11 @@ export class GenerateMockTest implements OnInit {
       .filter((s) => s.checked)
       .map((s) => s.name);
 
-    const apiPayload = {
-      courseId,
-      isPublic: false,
-    } as {
-      courseId: string;
-      isPublic: boolean;
-      pyqYears?: number[];
-      subject?: string[];
-      difficulty?: 'easy' | 'medium' | 'hard' | 'adaptive';
-    };
+    const apiPayload: MockTestGenerationPayload = { courseId, isPublic: false };
 
     if (this.testType() === 'pyq') {
       apiPayload.pyqYears = this.selectedYears();
+      if (this.fullPaper()) apiPayload.benchmarkPaper = 'neet-2020-e1';
     } else if (this.testType() === 'subject') {
       apiPayload.subject = selectedSubjects;
     } else if (this.testType() === 'custom') {
@@ -236,21 +250,17 @@ export class GenerateMockTest implements OnInit {
     void this.generateMockTest(apiPayload);
   }
 
-  private async generateMockTest(payload: {
-    courseId: string;
-    isPublic: boolean;
-    pyqYears?: number[];
-    subject?: string[];
-    difficulty?: 'easy' | 'medium' | 'hard' | 'adaptive';
-  }): Promise<void> {
+  private async generateMockTest(payload: MockTestGenerationPayload): Promise<void> {
     try {
       const completedJob = await this.mockTestGeneration.generate(
         payload,
         (job: MockTestGenerationJob) => {
+          if (this.destroyRef.destroyed) return;
           this.generationJobId = job.jobId;
           this.launchProgress.set(job.progress);
         },
       );
+      if (this.destroyRef.destroyed) return;
 
       this.generatedQuestionIds = completedJob.questionIds || [];
       this.launchProgress.set(100);
@@ -264,10 +274,13 @@ export class GenerateMockTest implements OnInit {
       });
       console.log('Mock test generation completed:', completedJob);
     } catch (error) {
+      if (this.destroyRef.destroyed) return;
       this.isLaunching.set(false);
       this.launchProgress.set(0);
       void this.activeMockTest.refresh();
-      const message = error instanceof Error ? error.message : 'Failed to generate mock test.';
+      const message = error instanceof HttpErrorResponse && typeof error.error?.message === 'string'
+        ? error.error.message
+        : error instanceof Error ? error.message : 'Failed to generate mock test.';
       this.toastr.error(message, 'Generation Error');
       console.error('Mock test generation failed:', error);
     }

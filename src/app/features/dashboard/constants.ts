@@ -4,7 +4,7 @@ export const initialDashboardState: IDashboardInitialState = {
     isLoading: false,
     loadFailed: false,
     userName: "",
-    airRank: 0,
+    airRank: null,
     lastMockTestDetails: null,
     recommendations: {
         weakTopics: [],
@@ -14,6 +14,8 @@ export const initialDashboardState: IDashboardInitialState = {
     strengthAreas: [],
     needsImprovementAreas: [],
     recentMockTests: [],
-    onGoingMockTest: null,
+    comparison: null,
+    coach: null,
+    activeAttempt: null,
     whatToDoNext: [],
 }

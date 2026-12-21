@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { PracticeScene } from '../../../shared/components/practice-scene/practice-scene';
 import { StudyIcon } from '../../../shared/components/ui';
@@ -9,15 +9,22 @@ import { StudyIcon } from '../../../shared/components/ui';
   template: `
     <section class="practice">
       <div class="copy">
+        @if (active(); as ongoing) {
+          <h2>Continue your test</h2><p>{{ ongoing.title }}</p>
+          <a class="btn-primary" routerLink="/student/mock-test/attempt" [queryParams]="{ attemptId: ongoing.attemptId }">Resume test</a>
+        } @else {
         <h2>Your next mock test</h2>
         <p>Choose your subjects and set up a practice test.</p>
         <a class="btn-primary" routerLink="/student/mock-test">
           <app-study-icon name="plus" />Create mock test
         </a>
+        }
       </div>
       <app-practice-scene [compact]="true" aria-hidden="true" />
     </section>
   `,
   styleUrl: './dashboard-practice-card.css',
 })
-export class DashboardPracticeCard {}
+export class DashboardPracticeCard {
+  readonly active = input<{ attemptId: string; title: string } | null>(null);
+}

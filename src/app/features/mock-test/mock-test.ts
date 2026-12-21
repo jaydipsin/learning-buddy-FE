@@ -1,15 +1,24 @@
-import { CommonModule } from '@angular/common';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, inject, OnDestroy, OnInit, signal } from '@angular/core';
+import {
+  afterNextRender, Component, computed, DestroyRef, ElementRef, inject, Injector,
+  OnDestroy, OnInit, signal, viewChild,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
+import { distinctUntilChanged, firstValueFrom, map } from 'rxjs';
 import { BASE_BACKEND_URL } from '../../../enviroment/enviroment';
 import { ActiveMockTestService } from '../../core/services/active-mock-test.service';
 import {
+  ProgressBarComponent,
   QuestionNavPaletteComponent,
   QuestionPaletteItem,
   QuestionStatus,
+  SkeletonLoaderComponent,
+  StudyIcon,
 } from '../../shared/components/ui';
+import { AnswerOptions } from './answer-options';
+import { QuestionPrompt } from './question-prompt';
+import { StudyText } from './study-text';
 
 interface QuestionDiagram {
   ref: string;
@@ -35,6 +44,8 @@ interface AttemptResponse {
     testId: string;
     title: string;
     remainingSeconds: number;
+    expiresAt: number;
+    serverTime: number;
     status: string;
     questions: MockQuestion[];
     answers: { questionId: string; selectedOptionIndex?: number; isSkipped?: boolean }[];
@@ -44,7 +55,10 @@ interface AttemptResponse {
 @Component({
   selector: 'app-mock-test',
   standalone: true,
-  imports: [CommonModule, QuestionNavPaletteComponent],
+  imports: [
+    QuestionNavPaletteComponent, ProgressBarComponent, SkeletonLoaderComponent,
+    StudyIcon, QuestionPrompt, StudyText, AnswerOptions,
+  ],
   templateUrl: './mock-test.html',
   styleUrl: './mock-test.css',
 })
@@ -53,14 +67,21 @@ export class MockTest implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly http = inject(HttpClient);
   private readonly mockTest = inject(ActiveMockTestService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
+  private readonly page = inject(ElementRef<HTMLElement>);
+  private readonly heading = viewChild<ElementRef<HTMLElement>>('questionHeading');
+  private readonly palette = viewChild(QuestionNavPaletteComponent);
   private attemptId = '';
   private testId = '';
   private deadline = 0;
+  private attemptVersion = 0;
   private timerHandle: ReturnType<typeof setInterval> | null = null;
 
   readonly title = signal('Mock test');
   readonly loadedQuestions = signal<MockQuestion[]>([]);
   readonly currentIndex = signal(0);
+  readonly largeText = signal(false);
   readonly answers = signal<Record<string, string>>({});
   readonly submitted = signal<Set<string>>(new Set());
   readonly marked = signal<Set<string>>(new Set());
@@ -88,26 +109,50 @@ export class MockTest implements OnInit, OnDestroy {
   );
 
   ngOnInit(): void {
-    this.attemptId = this.route.snapshot.queryParamMap.get('attemptId') || '';
-    if (!this.attemptId) {
-      this.error.set('Open an attempt from the mock-test generator to load your questions.');
-      this.isLoadingQuestion.set(false);
-      return;
-    }
-    void this.loadAttempt();
+    this.route.queryParamMap.pipe(
+      map((params) => params.get('attemptId') || ''),
+      distinctUntilChanged(),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe((attemptId) => {
+      // Angular can reuse this component when the query changes. Drop the old timer and view state.
+      this.stopTimer();
+      this.attemptVersion += 1;
+      this.attemptId = attemptId;
+      this.testId = '';
+      this.title.set('Mock test');
+      this.loadedQuestions.set([]);
+      this.answers.set({});
+      this.submitted.set(new Set());
+      this.marked.set(new Set());
+      this.failedImages.set(new Set());
+      this.currentIndex.set(0);
+      this.remainingSeconds.set(0);
+      this.isSubmitting.set(false);
+      this.isConfirmingEnd.set(false);
+      this.isComplete.set(false);
+      this.feedback.set('idle');
+      void this.loadAttempt();
+    });
   }
 
   ngOnDestroy(): void {
     this.stopTimer();
   }
 
-  private async loadAttempt(): Promise<void> {
+  async loadAttempt(): Promise<void> {
+    if (!this.attemptId) {
+      this.error.set('Open an attempt from the mock-test generator to load your questions.');
+      this.isLoadingQuestion.set(false);
+      return;
+    }
+    const version = this.attemptVersion;
     this.isLoadingQuestion.set(true);
     this.error.set('');
     try {
       const response = await firstValueFrom(this.http.get<AttemptResponse>(
         `${BASE_BACKEND_URL}/api/test/attempts/${encodeURIComponent(this.attemptId)}/questions`,
       ));
+      if (!this.isCurrentAttempt(version)) return;
       const attempt = response.data;
       this.testId = attempt.testId;
       this.title.set(attempt.title || 'Mock test');
@@ -124,11 +169,11 @@ export class MockTest implements OnInit, OnDestroy {
       const firstUnanswered = attempt.questions.findIndex((question) => !answers[question.id]);
       if (firstUnanswered >= 0) this.currentIndex.set(firstUnanswered);
       this.remainingSeconds.set(attempt.remainingSeconds);
-      this.isComplete.set(attempt.status !== 'in-progress' && attempt.status !== 'expired');
-      if (attempt.status === 'expired') {
-        await this.completeRequest();
-      } else if (!this.isComplete()) {
-        this.deadline = Date.now() + attempt.remainingSeconds * 1000;
+      this.isComplete.set(attempt.status !== 'in-progress');
+      this.showQuestionStart();
+      this.stopTimer();
+      if (!this.isComplete()) {
+        this.deadline = Date.now() + attempt.expiresAt - attempt.serverTime;
         this.timerHandle = setInterval(() => {
           this.remainingSeconds.set(Math.max(0, Math.ceil((this.deadline - Date.now()) / 1000)));
           if (!this.remainingSeconds() && !this.isSubmitting()) {
@@ -138,9 +183,10 @@ export class MockTest implements OnInit, OnDestroy {
         }, 1000);
       }
     } catch (error) {
+      if (!this.isCurrentAttempt(version)) return;
       this.error.set(this.errorMessage(error, 'Unable to load this test. Please try again.'));
     } finally {
-      this.isLoadingQuestion.set(false);
+      if (this.isCurrentAttempt(version)) this.isLoadingQuestion.set(false);
     }
   }
 
@@ -172,65 +218,96 @@ export class MockTest implements OnInit, OnDestroy {
     if (index < 0 || index >= this.loadedQuestions().length || this.isSubmitting()) return;
     this.currentIndex.set(index);
     this.feedback.set('idle');
+    this.error.set('');
+    this.showQuestionStart();
+  }
+
+  showPalette(): void {
+    this.palette()?.focusCurrent();
+  }
+
+  private showQuestionStart(): void {
+    // The layout owns the scroll container. Wait for Angular to replace the long
+    // previous question, then bring the new heading into view for keyboard users too.
+    afterNextRender(() => {
+      this.page.nativeElement.scrollIntoView?.({ block: 'start' });
+      this.heading()?.nativeElement.focus({ preventScroll: true });
+    }, { injector: this.injector });
   }
 
   async submitAndContinue(): Promise<void> {
     const question = this.currentQuestion();
     if (!question || this.isSubmitting() || !this.answers()[question.id]
       || !this.remainingSeconds() || this.questionHasImageError(question)) return;
+    const version = this.attemptVersion;
     this.isSubmitting.set(true);
     this.error.set('');
     try {
-      if (!this.submitted().has(question.id)) {
+      const alreadySaved = this.submitted().has(question.id);
+      if (!alreadySaved) {
         await firstValueFrom(this.http.patch(
           `${BASE_BACKEND_URL}/api/test/submit-answer/${encodeURIComponent(this.attemptId)}`,
           { testId: this.testId, questionId: question.id, answer: this.answers()[question.id] },
         ));
+        if (!this.isCurrentAttempt(version)) return;
         this.submitted.update((submitted) => new Set(submitted).add(question.id));
       }
-      this.feedback.set('saved');
+      this.feedback.set(alreadySaved ? 'idle' : 'saved');
       if (!this.isLastQuestion()) {
         this.currentIndex.update((index) => index + 1);
+        this.showQuestionStart();
       }
     } catch (error) {
+      if (!this.isCurrentAttempt(version)) return;
+      if (error instanceof HttpErrorResponse && error.status === 409) {
+        await this.loadAttempt();
+        return;
+      }
       this.error.set(this.errorMessage(error, 'Your answer could not be saved. Please try again.'));
     } finally {
-      this.isSubmitting.set(false);
+      if (this.isCurrentAttempt(version)) this.isSubmitting.set(false);
     }
   }
 
   async requestFinish(): Promise<void> {
     if (this.isConfirmingEnd() || this.isSubmitting() || this.isComplete()) return;
+    const version = this.attemptVersion;
     this.isConfirmingEnd.set(true);
     try {
-      if (await this.mockTest.confirmEnd(this.answeredCount(), this.loadedQuestions().length)) {
+      if (await this.mockTest.confirmEnd(this.answeredCount(), this.loadedQuestions().length)
+        && this.isCurrentAttempt(version)) {
         await this.finishAttempt();
       }
     } catch {
-      this.error.set('Unable to open the confirmation. Please try again.');
+      if (this.isCurrentAttempt(version)) this.error.set('Unable to open the confirmation. Please try again.');
     } finally {
-      this.isConfirmingEnd.set(false);
+      if (this.isCurrentAttempt(version)) this.isConfirmingEnd.set(false);
     }
   }
 
   async finishAttempt(): Promise<void> {
     if (this.isSubmitting() || this.isComplete() || !this.testId) return;
+    const version = this.attemptVersion;
     this.isSubmitting.set(true);
     this.error.set('');
     try {
-      await this.completeRequest();
+      await this.mockTest.complete(this.attemptId);
+      if (!this.isCurrentAttempt(version)) return;
+      this.isComplete.set(true);
+      this.showQuestionStart();
+      this.remainingSeconds.set(0);
+      this.stopTimer();
     } catch (error) {
-      this.error.set(this.errorMessage(error, 'Unable to finish your test. Please try again.'));
+      if (this.isCurrentAttempt(version)) {
+        this.error.set(this.errorMessage(error, 'Unable to finish your test. Please try again.'));
+      }
     } finally {
-      this.isSubmitting.set(false);
+      if (this.isCurrentAttempt(version)) this.isSubmitting.set(false);
     }
   }
 
-  private async completeRequest(): Promise<void> {
-    await this.mockTest.complete(this.attemptId);
-    this.isComplete.set(true);
-    this.remainingSeconds.set(0);
-    this.stopTimer();
+  private isCurrentAttempt(version: number): boolean {
+    return !this.destroyRef.destroyed && this.attemptVersion === version;
   }
 
   diagramsFor(question: MockQuestion): QuestionDiagram[] {
@@ -246,6 +323,14 @@ export class MockTest implements OnInit, OnDestroy {
 
   onDiagramError(ref: string): void {
     this.failedImages.update((images) => new Set(images).add(ref));
+  }
+
+  retryDiagram(ref: string): void {
+    this.failedImages.update((images) => {
+      const retry = new Set(images);
+      retry.delete(ref);
+      return retry;
+    });
   }
 
   questionHasImageError(question: MockQuestion): boolean {
@@ -273,6 +358,10 @@ export class MockTest implements OnInit, OnDestroy {
 
   previousQuestion(): void {
     this.goToQuestion(this.currentIndex() - 1);
+  }
+
+  reviewTest(): void {
+    void this.router.navigate(['/student/mock-test/result', this.attemptId]);
   }
 
   exitTest(): void {

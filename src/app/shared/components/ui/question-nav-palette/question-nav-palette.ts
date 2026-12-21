@@ -1,4 +1,6 @@
-import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy } from '@angular/core';
+import {
+  Component, Input, Output, EventEmitter, ChangeDetectionStrategy, ElementRef, viewChildren,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 
 export type QuestionStatus = 'answered' | 'unanswered' | 'marked' | 'marked-answered';
@@ -23,6 +25,14 @@ export class QuestionNavPaletteComponent {
   @Input() showLegend: boolean = true;
 
   @Output() selectQuestion = new EventEmitter<number>();
+
+  private readonly buttons = viewChildren<ElementRef<HTMLButtonElement>>('questionButton');
+
+  focusCurrent(): void {
+    const current = this.buttons()[this.currentIndex]?.nativeElement;
+    current?.focus({ preventScroll: true });
+    current?.scrollIntoView?.({ block: 'center' });
+  }
 
   onSelect(index: number): void {
     this.selectQuestion.emit(index);

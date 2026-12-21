@@ -1,0 +1,48 @@
+@for (block of blocks(); track $index) {
+  @switch (block.kind) {
+    @case ('match') {
+      <div class="match">
+        @for (column of block.columns; track $index) {
+          <section>
+            <h3><app-study-text [text]="column.title" /></h3>
+            <ul role="list">
+              @for (item of column.items; track $index) {
+                <li><app-study-text [text]="item" /></li>
+              }
+            </ul>
+          </section>
+        }
+      </div>
+    }
+    @case ('table') {
+      <div class="truth-table">
+        <table aria-label="Truth table">
+          <thead>
+            <tr>
+              @for (heading of block.headings; track $index) {
+                <th scope="col">{{ heading }}</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of block.rows; track $index) {
+              <tr>
+                @for (cell of row; track $index) {
+                  <td>{{ cell }}</td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+    @case ('line') {
+      <p [class.item]="block.item" [class.statement]="block.label && !block.item">
+        @if (block.label) {
+          <strong>{{ block.label }} </strong>
+        }
+        <app-study-text [text]="block.text" />
+      </p>
+    }
+  }
+}

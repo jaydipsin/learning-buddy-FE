@@ -20,13 +20,13 @@
   </ng-template>
 
   <ng-template #practice>
-    <app-dashboard-practice-card />
+    <app-dashboard-practice-card [active]="store.activeAttempt()" />
   </ng-template>
 
   <ng-template #metrics>
     @let test = result();
     @let score = test?.score;
-    @let percentile = test?.percentile;
+    @let comparison = store.comparison();
     @let marks = test?.details?.scoreDetails;
     @let elapsed = test?.details?.attemptDetails?.timeTaken;
     @let limit = test?.details?.attemptDetails?.timeLimit;
@@ -38,16 +38,28 @@
           ? (marks?.marksObtained | number:'1.0-1') + ' / ' + marks?.totalMarks + ' marks'
           : score != null ? 'Latest submitted test' : 'No score recorded yet.')" />
       <app-stat-card label="Percentile" icon="target"
-        [value]="(percentile | number:'1.0-1') ?? '—'" [progress]="percentile ?? undefined"
-        [footerLeft]="statusMessage() || (percentile != null ? 'Latest submitted test' : 'No cohort comparison yet.')" />
-      <app-stat-card label="All India rank" icon="trophy"
-        [value]="store.airRank() > 0 ? '#' + (store.airRank() | number) : '—'"
-        [footerLeft]="statusMessage() || (store.airRank() > 0 ? 'Your reported AIR' : 'No rank published yet.')" />
+        [value]="range(comparison?.percentile)"
+        [footerLeft]="statusMessage() || (comparison ? 'NEET ' + comparison.year + ' · ' + comparison.marks + ' marks' : 'Complete a supported full paper.')" />
+      <app-stat-card [label]="comparison ? 'Estimated AIR' : 'All India rank'" icon="trophy"
+        [value]="comparison ? range(comparison.rank) : (store.airRank() ?? 0) > 0 ? '#' + (store.airRank() | number) : '—'"
+        [footerLeft]="statusMessage() || (comparison ? 'Historical comparison · ' + comparison.year : (store.airRank() ?? 0) > 0 ? 'Previously saved rank' : 'No historical comparison yet.')" />
       <app-stat-card label="Time spent" icon="clock"
         [value]="elapsed != null ? (elapsed | timeFormat:'seconds') : '—'"
         [subtitle]="elapsed != null && limit ? '/ ' + (limit | timeFormat:'seconds') : undefined"
         [footerLeft]="statusMessage() || (elapsed != null ? 'Latest submitted test' : 'No timed attempt recorded yet.')" />
     </section>
+    @if (!statusMessage()) {
+      <div class="benchmark-note">
+        @if (comparison) {
+          <p>Latest comparable full paper · NEET {{ comparison.year }} {{ comparison.booklet }} · {{ comparison.date | date:'mediumDate' }} · {{ comparison.appeared | number }} candidates appeared.
+            @if (!comparison.rank || !comparison.percentile) { Published checkpoints cover only part of the score range. }
+            <a class="text-link" [href]="comparison.source" target="_blank" rel="noopener">NTA result tables</a>
+            · <a class="text-link" [routerLink]="['/student/mock-test/result', comparison.attemptId]">View this paper</a></p>
+        } @else {
+          <a class="text-link" routerLink="/student/mock-test" [queryParams]="{ paper: 'neet-2020-e1' }">Practise the 2020 NEET full paper for a historical comparison</a>
+        }
+      </div>
+    }
   </ng-template>
 
   <ng-template #progress>
@@ -73,9 +85,14 @@
           <dl>
             @if (analysis.correctAnswers != null) { <div><dt>Correct answers</dt><dd>{{ analysis.correctAnswers }}</dd></div> }
             @if (analysis.wrongAnswers != null) { <div><dt>Incorrect answers</dt><dd>{{ analysis.wrongAnswers }}</dd></div> }
+            @if (analysis.unanswered != null) { <div><dt>Unanswered</dt><dd>{{ analysis.unanswered }}</dd></div> }
+            @if (analysis.accuracy != null) { <div><dt>Accuracy on answered questions</dt><dd>{{ analysis.accuracy | number:'1.0-1' }}%</dd></div> }
           </dl>
         }
-        <app-score-trend [attempts]="store.recentMockTests()" />
+        @if (test.details?.reviewAvailable) {
+          <a class="text-link" [routerLink]="['/student/mock-test/result', test.details?.attemptId]">Review this test</a>
+        }
+        <app-score-trend [attempts]="trend()" />
       } @else {
         <div class="guide">
           <span class="result-icon"><app-study-icon name="score" /></span>
@@ -99,7 +116,9 @@
             @for (test of store.recentMockTests(); track test._id) {
               <li class="test-row">
                 <span class="file-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 3h8l4 4v14H6z M14 3v5h4 M9 12h6m-6 4h4"/></svg></span>
-                <div class="test-name"><strong>{{ test.mockTestLabel || 'Mock test' }}</strong>
+                <div class="test-name">@if (test.reviewAvailable) {
+                    <a class="text-link" [routerLink]="['/student/mock-test/result', test._id]">{{ test.mockTestLabel }}</a>
+                  } @else { <strong>{{ test.mockTestLabel || 'Mock test' }}</strong> }
                   <small>@if (test.mockTestType) { {{ test.mockTestType }} · }{{ test.date ? (test.date | date:'mediumDate') : 'No submission recorded' }}</small>
                 </div>
                 @if (test.date && test.score != null) {
@@ -127,8 +146,9 @@
         @for (subject of report.subjects; track $index) {
           <div>
             <div class="subject"><span>{{ subject.subjectName }}</span><strong>{{ subject.score | number:'1.0-1' }}%</strong></div>
-            <app-progress-bar [value]="subject.score" [showHeader]="false" />
-            @if (subject.averageTimePerQuestion > 0) {
+            <app-progress-bar [value]="subject.score > 0 ? subject.score : 0" [showHeader]="false" />
+            @if (subject.totalMarks != null) { <small>{{ subject.marksObtained }} / {{ subject.totalMarks }} marks</small> }
+            @if ((subject.averageTimePerQuestion ?? 0) > 0) {
               <small>{{ subject.averageTimePerQuestion | timeFormat:'seconds' }} per question on average</small>
             }
           </div>
@@ -144,9 +164,10 @@
     <div class="topic-pair">
       <section class="panel">
         <h2>Your strengths</h2>
+        @if (store.strengthAreas().length) { <p>Accuracy over up to 10 recent scored tests in this course.</p> }
         @for (item of store.strengthAreas(); track $index) {
           <div class="subject"><span>{{ item.topic }}</span>
-            @if (item.score != null) { <strong>{{ item.score | number:'1.0-1' }}%</strong> }
+            @if (item.score != null) { <strong>{{ item.score | number:'1.0-1' }}%@if (item.attempted != null) { <small>{{ item.correct }}/{{ item.attempted }} correct</small> }</strong> }
           </div>
         } @empty {
           <ng-container [ngTemplateOutlet]="feedback"
@@ -155,9 +176,10 @@
       </section>
       <section class="panel">
         <h2>Topics to revisit</h2>
+        @if (store.needsImprovementAreas().length) { <p>Based on at least five answered questions per area.</p> }
         @for (item of store.needsImprovementAreas(); track $index) {
           <div class="subject"><span>{{ item.topic }}<small>{{ item.subject }}</small></span>
-            @if (item.score != null) { <strong>{{ item.score | number:'1.0-1' }}%</strong> }
+            @if (item.score != null) { <strong>{{ item.score | number:'1.0-1' }}%@if (item.attempted != null) { <small>{{ item.correct }}/{{ item.attempted }} correct</small> }</strong> }
           </div>
         }
         @for (topic of additionalWeakTopics(); track $index) { <p>{{ topic }}</p> }
@@ -174,7 +196,8 @@
       <h2>What to do next</h2>
       @for (item of store.whatToDoNext(); track $index) {
         <div><h3>{{ item.action }}</h3><p>{{ item.details }}</p>
-          <a routerLink="/student/mock-test" class="text-link">{{ item.tag || 'Set up a test' }}</a>
+          <a [routerLink]="item.attemptId ? ['/student/mock-test/result', item.attemptId] : ['/student/mock-test']"
+             [queryParams]="item.attemptId ? { mistakes: 1 } : { subject: item.subject }" class="text-link">{{ item.tag || 'Set up a test' }}</a>
         </div>
       }
       @for (step of store.recommendations().nextSteps; track $index) { <p>{{ step }}</p> }
@@ -196,7 +219,10 @@
         <span class="mentor-icon"><app-study-icon name="spark" /></span>
         <h2>AI study mentor</h2>
       </div>
-      <p>Ask about a question or work through a mistake.</p>
+      @if (store.coach(); as coach) {
+        <p><strong>{{ coach.source === 'groq' ? 'Mentor feedback' : 'Study suggestion' }}</strong></p>
+        <p>{{ coach.note }}</p>
+      } @else { <p>Ask about a question or work through a mistake.</p> }
       <div class="mentor-actions">
         <button class="btn-secondary" [attr.aria-expanded]="chatOpen()" (click)="chatOpen.set(!chatOpen())">{{ chatOpen() ? 'Close chat' : 'Ask a question' }}</button>
         <a routerLink="/student/chat" class="text-link">Full chat</a>

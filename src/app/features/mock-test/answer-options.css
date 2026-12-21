@@ -1,0 +1,77 @@
+:host { display: block; }
+fieldset { min-inline-size: 0; margin: 0; padding: 0; border: 0; }
+legend {
+  color: var(--color-text-muted);
+  margin-bottom: var(--space-2);
+  font: var(--weight-semibold) var(--text-label)/var(--leading-body) var(--font-body);
+}
+.options {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  font: var(--weight-medium) var(--reading-size)/var(--leading-study) var(--font-study);
+}
+.option {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-height);
+  padding: var(--space-3);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--action-radius);
+  line-height: var(--leading-study);
+  cursor: pointer;
+  transition: border-color var(--duration-fast), background-color var(--duration-fast);
+}
+.option input {
+  position: absolute;
+  width: var(--border-width);
+  height: var(--border-width);
+  opacity: 0;
+  scroll-margin-block: calc(var(--space-16) + var(--space-6));
+}
+.option:has(input:focus-visible) {
+  outline: var(--focus-width) solid var(--color-focus);
+  outline-offset: var(--focus-offset);
+}
+.option-letter {
+  display: grid;
+  place-items: center;
+  width: var(--space-8);
+  aspect-ratio: 1;
+  border-radius: var(--radius-full);
+  border: var(--border-width) solid var(--color-control-border);
+  font: var(--weight-bold) var(--action-text)/1 var(--font-body);
+}
+.selected-check {
+  visibility: hidden;
+  color: var(--color-primary-text);
+  width: var(--icon-md);
+  height: var(--icon-md);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+fieldset:disabled .option { cursor: default; }
+@media (hover: hover) {
+  fieldset:enabled .option:hover { border-color: var(--color-primary); }
+}
+.option.selected {
+  background: var(--color-primary-light);
+  border-color: var(--color-primary);
+  box-shadow: inset 0 0 0 var(--border-width) var(--color-primary);
+}
+.selected .option-letter {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-on-primary);
+}
+.selected .selected-check { visibility: visible; }
+
+@media (min-width: 640px) {
+  .option { gap: var(--space-4); padding-inline: var(--space-4); }
+}

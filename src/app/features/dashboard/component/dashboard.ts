@@ -13,6 +13,7 @@ import { TimeFormatPipe } from '../../../shared/pipes';
 import { authStore } from '../../auth/store/auth.store';
 import { ChatComponent } from '../../chat/component/chat.component';
 import { dashboardStore } from '../store/dashboard.store';
+import { comparisonRange } from '../interface';
 import { DashboardPracticeCard } from './dashboard-practice-card';
 import { DashboardDesktop, DashboardMobile } from './dashboard-layout';
 import { DashboardMotion } from './dashboard-motion';
@@ -51,8 +52,7 @@ export class Dashboard implements OnInit {
     return this.store.recommendations().weakTopics.filter(topic => !scored.has(topic));
   });
 
-  // The detailed result is scoped to the most recently created test, while
-  // the history covers attempts on all tests. Only combine matching submissions.
+  readonly range = comparisonRange;
   readonly result = computed(() => {
     const history = this.store.recentMockTests();
     const details = this.store.lastMockTestDetails();
@@ -62,8 +62,8 @@ export class Dashboard implements OnInit {
     if (!latestDate) return null;
 
     const rows = history.filter(test => test.date === latestDate);
-    const row = rows[0];
-    const matching = details?.date === latestDate && rows.length <= 1 ? details : null;
+    const row = rows.find(r => r._id === details?.attemptId) ?? rows[0];
+    const matching = details?.attemptId ? (details.attemptId === row?._id ? details : null) : details?.date === latestDate && rows.length <= 1 ? details : null;
     const score = row?.score ?? matching?.scoreDetails?.score;
     // The API uses zero while cohort percentiles are unavailable.
     const percentile = [row?.percentile, matching?.scoreDetails?.percentile]
@@ -75,6 +75,12 @@ export class Dashboard implements OnInit {
       percentile,
       details: matching,
     };
+  });
+
+  readonly trend = computed(() => {
+    const rows = this.store.recentMockTests();
+    const latest = rows.find(r => r.date && r.score != null);
+    return latest ? rows.filter(r => r.courseId === latest.courseId && r.mockTestType === latest.mockTestType) : [];
   });
 
   ngOnInit(): void {

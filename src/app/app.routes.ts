@@ -38,6 +38,11 @@ export const routes: Routes = [
         title: 'Mock Test Attempt',
       },
       {
+        path: 'student/mock-test/result/:attemptId',
+        loadComponent: () => import('./features/mock-test/attempt-review').then(c => c.AttemptReview),
+        title: 'Test result',
+      },
+      {
         path: 'student/chat',
         loadComponent: () =>
           import('./features/chat/component/chat.component').then((c) => c.ChatComponent),

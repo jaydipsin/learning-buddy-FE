@@ -10,6 +10,6 @@ export class DashboardService {
     constructor(private http: HttpClient) { }
 
     getDashboardDetails() {
-        return this.http.get<Omit<IDashboardInitialState, 'loadFailed' | 'isLoading' | 'onGoingMockTest'>>(this.baseUrl);
+        return this.http.get<Omit<IDashboardInitialState, 'loadFailed' | 'isLoading'>>(this.baseUrl);
     }
 }
