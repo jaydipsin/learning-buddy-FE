@@ -20,7 +20,7 @@
   </ng-template>
 
   <ng-template #practice>
-    <app-dashboard-practice-card [active]="store.activeAttempt()" />
+    <app-dashboard-practice-card [active]="activeMockTest.activeAttempt()" />
   </ng-template>
 
   <ng-template #metrics>
@@ -41,8 +41,8 @@
         [value]="range(comparison?.percentile)"
         [footerLeft]="statusMessage() || (comparison ? 'NEET ' + comparison.year + ' · ' + comparison.marks + ' marks' : 'Complete a supported full paper.')" />
       <app-stat-card [label]="comparison ? 'Estimated AIR' : 'All India rank'" icon="trophy"
-        [value]="comparison ? range(comparison.rank) : (store.airRank() ?? 0) > 0 ? '#' + (store.airRank() | number) : '—'"
-        [footerLeft]="statusMessage() || (comparison ? 'Historical comparison · ' + comparison.year : (store.airRank() ?? 0) > 0 ? 'Previously saved rank' : 'No historical comparison yet.')" />
+        [value]="range(comparison?.rank)"
+        [footerLeft]="statusMessage() || (comparison ? 'Historical comparison · ' + comparison.year : 'No historical comparison yet.')" />
       <app-stat-card label="Time spent" icon="clock"
         [value]="elapsed != null ? (elapsed | timeFormat:'seconds') : '—'"
         [subtitle]="elapsed != null && limit ? '/ ' + (limit | timeFormat:'seconds') : undefined"
@@ -55,8 +55,10 @@
             @if (!comparison.rank || !comparison.percentile) { Published checkpoints cover only part of the score range. }
             <a class="text-link" [href]="comparison.source" target="_blank" rel="noopener">NTA result tables</a>
             · <a class="text-link" [routerLink]="['/student/mock-test/result', comparison.attemptId]">View this paper</a></p>
+        } @else if (historicalPaperAvailable()) {
+          <a class="text-link" routerLink="/student/mock-test" [queryParams]="{ paper: historicalPaper()?.benchmarkPaper }">Practise {{ historicalPaper()?.label }} for a historical comparison</a>
         } @else {
-          <a class="text-link" routerLink="/student/mock-test" [queryParams]="{ paper: 'neet-2020-e1' }">Practise the 2020 NEET full paper for a historical comparison</a>
+          <p>Historical comparisons require a supported complete paper. <a class="text-link" routerLink="/student/mock-test">Check available tests</a></p>
         }
       </div>
     }
@@ -196,8 +198,9 @@
       <h2>What to do next</h2>
       @for (item of store.whatToDoNext(); track $index) {
         <div><h3>{{ item.action }}</h3><p>{{ item.details }}</p>
+          @let subject = practiceSubject(item.subject);
           <a [routerLink]="item.attemptId ? ['/student/mock-test/result', item.attemptId] : ['/student/mock-test']"
-             [queryParams]="item.attemptId ? { mistakes: 1 } : { subject: item.subject }" class="text-link">{{ item.tag || 'Set up a test' }}</a>
+             [queryParams]="item.attemptId ? { mistakes: 1 } : subject ? { subject: subject } : {}" class="text-link">{{ item.attemptId || subject ? item.tag || 'Set up a test' : 'Check available tests' }}</a>
         </div>
       }
       @for (step of store.recommendations().nextSteps; track $index) { <p>{{ step }}</p> }

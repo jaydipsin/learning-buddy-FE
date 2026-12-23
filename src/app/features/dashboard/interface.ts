@@ -15,7 +15,7 @@ export interface IDashboardInitialState {
   airRank: number | null;
   lastMockTestDetails: ILastMockTestDetails | null;
   comparison: (HistoricalComparison & { attemptId: string; date: string; title: string; marks: number }) | null;
-  activeAttempt: { attemptId: string; title: string; expiresAt: number } | null;
+  activeAttempt: { attemptId: string; title: string; expiresAt: number | null; status?: 'ready' | 'in-progress' } | null;
   coach: { source: 'groq' | 'study-rules'; note: string } | null;
   recommendations: { weakTopics: string[]; suggestedResources: string[]; nextSteps: string[] };
   strengthAreas: StudyArea[];

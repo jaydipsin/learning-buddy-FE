@@ -10,8 +10,8 @@ import { StudyIcon } from '../../../shared/components/ui';
     <section class="practice">
       <div class="copy">
         @if (active(); as ongoing) {
-          <h2>Continue your test</h2><p>{{ ongoing.title }}</p>
-          <a class="btn-primary" routerLink="/student/mock-test/attempt" [queryParams]="{ attemptId: ongoing.attemptId }">Resume test</a>
+          <h2>{{ ongoing.status === 'ready' ? 'Your test is ready' : 'Continue your test' }}</h2><p>{{ ongoing.title }}</p>
+          <a class="btn-primary" routerLink="/student/mock-test/attempt" [queryParams]="{ attemptId: ongoing.attemptId }">{{ ongoing.status === 'ready' ? 'Open test' : 'Resume test' }}</a>
         } @else {
         <h2>Your next mock test</h2>
         <p>Choose your subjects and set up a practice test.</p>
@@ -26,5 +26,5 @@ import { StudyIcon } from '../../../shared/components/ui';
   styleUrl: './dashboard-practice-card.css',
 })
 export class DashboardPracticeCard {
-  readonly active = input<{ attemptId: string; title: string } | null>(null);
+  readonly active = input<{ attemptId: string; title: string; status?: 'ready' | 'in-progress' } | null>(null);
 }

@@ -1,6 +1,9 @@
 import { DatePipe, DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
+import { activeCourseId, availableBenchmark, availableSubject, QuestionInventoryService } from '../../../core/services/question-inventory.service';
+import { ActiveMockTestService } from '../../../core/services/active-mock-test.service';
 import { PlatformDirective } from '../../../shared/directives/platform.directive';
 import {
   ProgressBarComponent,
@@ -31,7 +34,25 @@ import { ScoreTrend } from './score-trend';
 export class Dashboard implements OnInit {
   readonly today = new Date();
   readonly store = inject(dashboardStore);
+  readonly activeMockTest = inject(ActiveMockTestService);
   private readonly auth = inject(authStore);
+  private readonly questionInventory = inject(QuestionInventoryService);
+  private readonly courseId = computed(() => activeCourseId(this.auth.userData()));
+  private readonly inventoryResource = rxResource({
+    params: () => this.courseId(),
+    stream: ({ params }) => this.questionInventory.getConfiguration(params),
+  });
+  private readonly inventory = computed(() => {
+    if (this.inventoryResource.isLoading() || !this.inventoryResource.hasValue()) return undefined;
+    const data = this.inventoryResource.value();
+    return data.courseId === this.courseId() ? data : undefined;
+  });
+  readonly historicalPaper = computed(() => availableBenchmark(this.inventory()));
+  readonly historicalPaperAvailable = computed(() => !!this.historicalPaper());
+
+  practiceSubject(name: string | undefined): string | undefined {
+    return availableSubject(this.inventory(), name)?.name;
+  }
   readonly name = computed(() => this.store.userName() || this.auth.userData()?.userName);
   readonly chatOpen = signal(false);
   readonly chatDraft = signal('');
