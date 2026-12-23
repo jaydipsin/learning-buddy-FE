@@ -2,13 +2,16 @@ import { HttpClient } from '@angular/common/http';
 import { computed, effect, inject, Injectable, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { AlertController } from '@ionic/angular/standalone';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, timeout } from 'rxjs';
 import { BASE_BACKEND_URL } from '../../../enviroment/enviroment';
+import { authStore } from '../../features/auth/store/auth.store';
 
 interface ActiveAttempt {
   attemptId: string;
   title: string;
-  expiresAt: number;
+  status: 'ready' | 'in-progress';
+  expiresAt: number | null;
+  durationSeconds: number;
   serverTime: number;
   questionCount: number;
   answeredCount: number;
@@ -19,6 +22,7 @@ export class ActiveMockTestService {
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
   private readonly alerts = inject(AlertController);
+  private readonly auth = inject(authStore);
   private readonly attemptsUrl = BASE_BACKEND_URL + '/api/test/attempts';
   private readonly snapshot = signal<{ attempt: ActiveAttempt; receivedAt: number } | null>(null);
   private readonly now = signal(Date.now());
@@ -29,14 +33,26 @@ export class ActiveMockTestService {
     if (!snapshot) return 0;
     const { attempt, receivedAt } = snapshot;
     // Anchor the display to server time so a hidden tab can catch up as soon as it wakes.
-    const remainingMs = attempt.expiresAt - attempt.serverTime - (this.now() - receivedAt);
+    if (attempt.status === 'ready') return attempt.durationSeconds;
+    const remainingMs = (attempt.expiresAt ?? attempt.serverTime) - attempt.serverTime - (this.now() - receivedAt);
     return Math.max(0, Math.ceil(remainingMs / 1000));
   });
-  readonly activeAttempt = computed(() => this.remainingSeconds() ? this.snapshot()?.attempt : null);
+  readonly activeAttempt = computed(() => {
+    const attempt = this.snapshot()?.attempt ?? null;
+    return attempt?.status === 'ready' || this.remainingSeconds() ? attempt : null;
+  });
 
   constructor() {
+    let session = this.auth.sessionVersion();
+    effect(() => {
+      const current = this.auth.sessionVersion();
+      if (current !== session) {
+        session = current;
+        this.clear();
+      }
+    });
     effect((onCleanup) => {
-      if (!this.snapshot()) return;
+      if (!this.snapshot() || this.snapshot()?.attempt.status === 'ready') return;
       const timer = setInterval(() => {
         this.now.set(Date.now());
         if (this.remainingSeconds() === 0) {
@@ -50,12 +66,17 @@ export class ActiveMockTestService {
 
   async refresh(): Promise<void> {
     const version = ++this.requestVersion;
+    const owner = this.auth.userData()?.id;
+    if (!owner) {
+      this.clear();
+      return;
+    }
     try {
       const { data } = await firstValueFrom(
-        this.http.get<{ data: ActiveAttempt | null }>(this.attemptsUrl + '/active'),
+        this.http.get<{ data: ActiveAttempt | null }>(this.attemptsUrl + '/active').pipe(timeout(10000)),
       );
       // Ignore slow responses from before a newer refresh or a confirmed completion.
-      if (version !== this.requestVersion) return;
+      if (version !== this.requestVersion || owner !== this.auth.userData()?.id) return;
       const receivedAt = Date.now();
       this.now.set(receivedAt);
       this.snapshot.set(data ? { attempt: data, receivedAt } : null);
@@ -73,13 +94,13 @@ export class ActiveMockTestService {
     void this.router.navigate(['/student/mock-test/attempt'], { queryParams: { attemptId } });
   }
 
-  async confirmEnd(answeredCount: number, questionCount: number): Promise<boolean> {
+  async confirmEnd(answeredCount: number, questionCount: number, ready = false): Promise<boolean> {
     const alert = await this.alerts.create({
-      header: 'End mock test?',
-      message: `${answeredCount} of ${questionCount} answers are saved. Ending the test will submit those answers. You can’t resume this attempt afterward.`,
+      header: ready ? 'Discard prepared test?' : 'End mock test?',
+      message: ready ? 'The prepared test will be discarded without a score.' : `${answeredCount} of ${questionCount} answers are saved. Ending the test will submit those answers. You can’t resume this attempt afterward.`,
       buttons: [
         { text: 'Keep going', role: 'cancel' },
-        { text: 'End and submit', role: 'confirm' },
+        { text: ready ? 'Discard test' : 'End and submit', role: 'confirm' },
       ],
     });
     const dismissed = alert.onDidDismiss();
@@ -88,11 +109,25 @@ export class ActiveMockTestService {
     return role === 'confirm';
   }
 
-  async complete(attemptId: string): Promise<void> {
-    await firstValueFrom(
-      this.http.post(this.attemptsUrl + '/' + encodeURIComponent(attemptId) + '/complete', {}),
+  async confirmLeave(): Promise<boolean> {
+    const alert = await this.alerts.create({
+      header: 'Leave test?',
+      message: 'The timer will keep running. You can resume your saved progress before time runs out.',
+      buttons: [{ text: 'Keep going', role: 'cancel' }, { text: 'Leave test', role: 'confirm' }],
+    });
+    const dismissed = alert.onDidDismiss();
+    await alert.present();
+    return (await dismissed).role === 'confirm';
+  }
+
+  async complete(attemptId: string): Promise<'completed' | 'expired' | 'abandoned'> {
+    const { data } = await firstValueFrom(
+      this.http.post<{ data: { status: 'completed' | 'expired' | 'abandoned' } }>(
+        this.attemptsUrl + '/' + encodeURIComponent(attemptId) + '/complete', {},
+      ).pipe(timeout(10000)),
     );
     if (this.snapshot()?.attempt.attemptId === attemptId) this.clear();
     void this.refresh();
+    return data.status;
   }
 }

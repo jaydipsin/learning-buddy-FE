@@ -8,7 +8,11 @@ export interface MockTestGenerationPayload {
   courseId: string;
   subject?: string[];
   pyqYears?: number[];
-  benchmarkPaper?: 'neet-2020-e1';
+  benchmarkPaper?: string;
+  mode?: 'quick' | 'year' | 'subject' | 'full' | 'mistakes';
+  sourceAttemptId?: string;
+  requestId?: string;
+  questionCount?: number;
   difficulty?: 'easy' | 'medium' | 'hard' | 'adaptive';
   isPublic: boolean;
 }
@@ -34,26 +38,99 @@ export class MockTestGenerationService {
   private readonly http = inject(HttpClient);
   private readonly auth = inject(authStore);
   private readonly jobsUrl = BASE_BACKEND_URL + '/api/test/mock-test-jobs/';
+  private readonly limit = 120_000;
+  private readonly memoryPending = new Map<string, MockTestGenerationPayload>();
+
+  private pendingKey(): string | null {
+    const user = this.auth.userData()?.id;
+    return user ? 'pending-test:' + user : null;
+  }
+
+  private writePending(key: string, payload: MockTestGenerationPayload): void {
+    this.memoryPending.set(key, payload);
+    try { sessionStorage.setItem(key, JSON.stringify(payload)); } catch { /* Recovery can use the server job. */ }
+  }
+
+  private clearPending(key: string | null): void {
+    if (!key) return;
+    this.memoryPending.delete(key);
+    try { sessionStorage.removeItem(key); } catch { /* Storage may be disabled. */ }
+  }
+
+  private readPending(key: string | null): MockTestGenerationPayload | null {
+    if (!key) return null;
+    if (this.memoryPending.has(key)) return this.memoryPending.get(key)!;
+    try {
+      const raw = sessionStorage.getItem(key);
+      if (!raw) return null;
+      const payload = JSON.parse(raw) as MockTestGenerationPayload;
+      if (!payload || typeof payload.courseId !== 'string' || typeof payload.requestId !== 'string' ||
+        !/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(payload.requestId) ||
+        payload.isPublic !== false) throw new Error('Invalid saved request');
+      return payload;
+    } catch {
+      this.clearPending(key);
+      return null;
+    }
+  }
+
+  acknowledgePreparedAttempt(): void {
+    this.clearPending(this.pendingKey());
+  }
+
+  async recover(onProgress: (job: MockTestGenerationJob) => void): Promise<MockTestGenerationJob | null> {
+    const key = this.pendingKey();
+    const session = this.auth.sessionVersion();
+    const { data } = await firstValueFrom(
+      this.http.get<{ data: MockTestGenerationJob | null }>(this.jobsUrl + 'active').pipe(timeout(10000)),
+    );
+    if (session !== this.auth.sessionVersion()) throw new Error('Session changed');
+    if (data) return this.follow(data, onProgress, key, session);
+    const stored = this.readPending(key);
+    if (!stored) return null;
+    return this.generate(stored, onProgress);
+  }
 
   async generate(
     payload: MockTestGenerationPayload,
     onProgress: (job: MockTestGenerationJob) => void,
   ): Promise<MockTestGenerationJob> {
-    const response = await firstValueFrom(
+    const session = this.auth.sessionVersion();
+    const key = payload.requestId ? this.pendingKey() : null;
+    if (key) this.writePending(key, payload);
+    let response: StartMockTestResponse;
+    try {
+      response = await firstValueFrom(
       this.http.post<StartMockTestResponse>(
         `${BASE_BACKEND_URL}/api/test/generate-mock-test`,
         payload,
-      ),
-    );
-
-    const jobUrl = this.jobsUrl + encodeURIComponent(response.data.jobId);
-    let job: MockTestGenerationJob;
-    try {
-      job = await this.streamJob(jobUrl, onProgress);
-    } catch {
-      // A lost progress stream doesn't cancel the server job. Read that same job before offering a retry.
-      job = await this.pollJob(jobUrl, onProgress);
+      ).pipe(timeout(10000)),
+      );
+    } catch (error) {
+      if (key && error instanceof HttpErrorResponse && error.status >= 400 && error.status < 500) {
+        this.clearPending(key);
+      }
+      throw error;
     }
+    if (session !== this.auth.sessionVersion()) throw new Error('Session changed');
+    return this.follow(response.data, onProgress, key, session);
+  }
+
+  private async follow(initial: MockTestGenerationJob, onProgress: (job: MockTestGenerationJob) => void, key: string | null, session: number) {
+    const jobUrl = this.jobsUrl + encodeURIComponent(initial.jobId);
+    let job = initial;
+    if (job.status !== 'completed' && job.status !== 'failed') {
+      try {
+        job = await this.streamJob(jobUrl, job => {
+          if (session !== this.auth.sessionVersion()) throw new Error('Session changed');
+          onProgress(job);
+        });
+      } catch {
+        job = await this.pollJob(jobUrl, onProgress, session);
+      }
+    }
+    if (session !== this.auth.sessionVersion()) throw new Error('Session changed');
+    this.clearPending(key);
     if (job.status === 'failed') throw new Error(job.error || 'Mock-test generation failed.');
     if (!job.attemptId || !job.questionIds?.length) {
       throw new Error('Mock-test generation ended without a usable attempt.');
@@ -71,6 +148,7 @@ export class MockTestGenerationService {
     }
 
     const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 15000);
     let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
     try {
       const response = await fetch(jobUrl + '/events', {
@@ -99,6 +177,7 @@ export class MockTestGenerationService {
         if (done) throw new Error('Progress stream closed before generation finished.');
       }
     } finally {
+      clearTimeout(timer);
       controller.abort();
       reader?.releaseLock();
     }
@@ -107,8 +186,11 @@ export class MockTestGenerationService {
   private async pollJob(
     jobUrl: string,
     onProgress: (job: MockTestGenerationJob) => void,
+    session: number,
   ): Promise<MockTestGenerationJob> {
-    while (true) {
+    const until = Date.now() + this.limit;
+    while (Date.now() < until) {
+      if (session !== this.auth.sessionVersion()) throw new Error('Session changed');
       try {
         const { data: job } = await firstValueFrom(
           this.http.get<StartMockTestResponse>(jobUrl).pipe(timeout({ first: 2500 })),
@@ -122,6 +204,7 @@ export class MockTestGenerationService {
       }
       await new Promise((resolve) => setTimeout(resolve, 1500));
     }
+    throw new Error('Preparation is taking longer than expected. Resume preparation to check the same test.');
   }
 
   private parseEvent(rawEvent: string): MockTestGenerationJob | null {

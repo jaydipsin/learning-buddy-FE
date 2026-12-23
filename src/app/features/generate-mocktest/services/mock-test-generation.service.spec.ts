@@ -17,7 +17,7 @@ describe('MockTestGenerationService', () => {
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
-        { provide: authStore, useValue: { accessToken: () => 'test-token' } },
+        { provide: authStore, useValue: { accessToken: () => 'test-token', userData: () => ({ id: 'test-user' }), sessionVersion: () => 1 } },
       ],
     });
     service = TestBed.inject(MockTestGenerationService);
@@ -89,5 +89,13 @@ describe('MockTestGenerationService', () => {
     http.expectOne((req) => req.method === 'POST' && req.url.endsWith('/generate-mock-test'))
       .flush({ success: true, data: queued });
     await expect(generation).rejects.toThrow('No matching questions');
+  });
+
+  it('recovers an active job without posting a second generation', async () => {
+    const completed = { jobId, status: 'completed', progress: 100, attemptId: 'attempt', questionIds: ['q'] };
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('data: ' + JSON.stringify(completed) + '\n\n')));
+    const work = service.recover(vi.fn());
+    http.expectOne(req => req.url.endsWith('/mock-test-jobs/active')).flush({ data: queued });
+    await expect(work).resolves.toEqual(completed);
   });
 });

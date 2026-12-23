@@ -1,201 +1,23 @@
-/* Mock Test Studio Layout & Rhythm */
 .mocktest-page {
-  padding: 24px 0 32px 0;
+  margin-inline: auto;
+  padding-block: var(--space-6) var(--space-8);
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: var(--space-6);
+  min-inline-size: 0;
 }
-
-.page-header {
-  padding-bottom: 20px;
-  border-bottom: 1px solid var(--color-border);
+.page-header { --stack-gap: var(--space-2); }
+.blueprint-metrics dt { color: var(--color-text-muted); font-size: var(--text-label); }
+.blueprint-metrics dd { margin: 0; font-variant-numeric: tabular-nums; font-weight: var(--weight-semibold); }
+.btn-secondary[aria-pressed="true"] { background: var(--color-primary-light); border-color: var(--color-primary); color: var(--color-primary-text); }
+.config-section { padding-block-end: var(--space-5); border-bottom: var(--border-width) solid var(--color-border); }
+.notice { padding: var(--space-3); border-radius: var(--radius-sm); background: var(--color-bg-subtle); color: var(--color-text-main); }
+.blueprint-metrics div {
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+  gap: var(--space-2); padding-block: var(--space-3);
+  border-bottom: var(--border-width) solid var(--color-border);
 }
-
-.header-headline-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.page-title {
-  font-size: 1.375rem;
-  font-weight: 800;
-  color: var(--color-text-main);
-  letter-spacing: -0.02em;
-  margin: 0;
-}
-
-.page-subtitle {
-  font-size: 0.8125rem;
-  color: var(--color-text-muted);
-  margin-top: 6px;
-  line-height: 1.4;
-}
-
-/* Studio Grid */
-.studio-grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 24px;
-}
-
-@media (min-width: 1024px) {
-  .studio-grid {
-    grid-template-columns: 2fr 1fr;
-    align-items: start;
-  }
-}
-
-.config-col {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-/* Step Card */
-.step-card {
-  padding: 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.step-card-header {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--color-border);
-}
-
-.step-number {
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  font-weight: 800;
-  color: var(--color-primary);
-  background-color: var(--color-primary-light);
-  padding: 2px 8px;
-  border-radius: var(--radius-xs);
-  line-height: 1.4;
-}
-
-body.dark .step-number {
-  background-color: rgba(59, 130, 246, 0.2);
-  color: #93c5fd;
-}
-
-.step-title {
-  font-size: 0.875rem;
-  font-weight: 700;
-  color: var(--color-text-main);
-  margin: 0;
-}
-
-.step-desc {
-  font-size: 0.75rem;
-  color: var(--color-text-muted);
-  margin: 2px 0 0 0;
-}
-
-/* Format Note */
-.format-note {
-  padding: 12px 14px;
-  border-radius: var(--radius-md);
-  background-color: var(--color-bg-subtle);
-  border: 1px solid var(--color-border);
-}
-
-.format-note-content {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 0.75rem;
-  color: var(--color-text-muted);
-  line-height: 1.4;
-}
-
-.format-note-icon {
-  font-size: 1.125rem;
-  flex-shrink: 0;
-}
-
-/* Blueprint Sidebar */
-.blueprint-sidebar {
-  position: relative;
-}
-
-@media (min-width: 1024px) {
-  .blueprint-sidebar {
-    position: sticky;
-    top: 84px;
-  }
-}
-
-.blueprint-card {
-  padding: 22px;
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-}
-
-.blueprint-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--color-border);
-}
-
-.blueprint-title {
-  font-size: 0.875rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--color-text-main);
-  margin: 0;
-}
-
-.blueprint-metrics {
-  display: flex;
-  flex-direction: column;
-}
-
-.metric-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 10px 0;
-  border-bottom: 1px solid var(--color-border);
-}
-
-.metric-label {
-  font-size: 0.75rem;
-  font-weight: 500;
-  color: var(--color-text-muted);
-}
-
-.metric-val {
-  font-size: 0.8125rem;
-  font-weight: 700;
-  color: var(--color-text-main);
-}
-
-.blueprint-launch-box {
-  margin-top: 4px;
-}
-
-.launch-progress-wrap {
-  padding: 12px;
-  border-radius: var(--radius-md);
-  background-color: var(--color-bg-subtle);
-  border: 1px solid var(--color-border);
-}
-
-.blueprint-disclaimer {
-  font-size: 0.6875rem;
-  color: var(--color-text-muted);
-  line-height: 1.4;
-  margin: 0;
-  text-align: center;
-}
+.blueprint-metrics div:last-child { border-bottom: 0; }
+.count-input { max-inline-size: calc(var(--control-height) * 4); }
+.blueprint-metrics { margin: 0; }
+.blueprint .btn-primary { width: 100%; }
