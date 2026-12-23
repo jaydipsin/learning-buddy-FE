@@ -34,6 +34,10 @@
 .app-viewport-scroll.with-attempt-banner {
   padding-bottom: var(--space-3);
 }
+.app-viewport-scroll.focused-attempt {
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: max(env(safe-area-inset-bottom), var(--space-4));
+}
 
 .attempt-banner {
   flex: 0 0 auto;

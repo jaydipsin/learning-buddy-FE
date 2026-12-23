@@ -12,13 +12,29 @@
     <section class="card-base card-padded lb-stack" aria-label="Result">
       <h2>{{ result.marks }} / {{ result.maximum }} marks</h2>
       <div class="summary"><span>{{ result.correct }} correct</span><span>{{ result.incorrect }} incorrect</span>
-        <span>{{ result.unanswered }} unanswered</span><span>{{ result.timeTaken | timeFormat:'seconds' }}</span></div>
+        <span>{{ result.unanswered }} unanswered</span>
+        @if (result.accuracy != null) { <span>{{ result.accuracy }}% accuracy</span> }
+        <span>{{ result.timeTaken | timeFormat:'seconds' }}</span></div>
       @if (result.benchmark; as b) {
         <p>NEET {{ b.year }} · Historical percentile {{ range(b.percentile) }} · Estimated AIR {{ range(b.rank) }}</p>
         @if (!b.rank || !b.percentile) { <p>Published checkpoints cover only part of the score range.</p> }
         <a class="text-link" [href]="b.source" target="_blank" rel="noopener">NTA result tables</a>
       }
     </section>
+    @if (result.subjects?.length) {
+      <section class="lb-stack">
+        <h2>Subject performance</h2>
+        <ul>
+          @for (subject of result.subjects; track subject.subject) {
+            <li><strong>{{ subject.subject }} · {{ subject.marks }} / {{ subject.maximum }} marks</strong>
+              <small>{{ subject.correct }} correct · {{ subject.incorrect }} incorrect · {{ subject.unanswered }} unanswered</small></li>
+          }
+        </ul>
+      </section>
+    }
+    @if (result.courseId && attemptId() && (result.incorrect > 0 || result.unanswered > 0) && result.review?.length) {
+      <a class="btn-primary" routerLink="/student/mock-test" [queryParams]="{ courseId: result.courseId, sourceAttemptId: attemptId() }">Practise my mistakes</a>
+    }
     <nav aria-label="Filter answer review">
       <button class="btn-secondary" [attr.aria-pressed]="!misses()" (click)="setFilter(false)">All questions</button>
       <button class="btn-secondary" [attr.aria-pressed]="misses()" (click)="setFilter(true)">Incorrect and unanswered</button>
@@ -30,8 +46,9 @@
         @if (q.passageText && !q.prompt.includes(q.passageText)) { <app-question-prompt [prompt]="q.passageText" /> }
         <app-question-prompt [prompt]="q.prompt" />
         @for (diagram of q.diagrams; track $index) {
-          @if (diagram.ref.startsWith('/media/pyq/')) {
-            <img [src]="base + diagram.ref" [alt]="diagram.description || 'Figure for question ' + q.number" />
+          @if (attemptId(); as id) {
+            <app-attempt-diagram [attemptId]="id" [ref]="diagram.ref"
+              [description]="diagram.description || 'Figure for question ' + q.number" />
           }
         }
         <ul>
@@ -45,7 +62,6 @@
         </ul>
         @if (!q.correctLabels.length) { <p>Answer key unavailable for this version.</p> }
         @if (q.explanation) { <h2>Explanation</h2><app-question-prompt [prompt]="q.explanation" /> }
-        @else { <p>No explanation supplied for this question.</p> }
       </article>
       <nav aria-label="Review questions">
         <button class="btn-secondary" [disabled]="position() === 0" (click)="position.set(position() - 1)">Previous</button>

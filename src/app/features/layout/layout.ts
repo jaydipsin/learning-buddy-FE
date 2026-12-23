@@ -27,8 +27,9 @@ export class Layout implements OnInit, OnDestroy {
   private readonly currentUrl = toSignal(this.navigation.pipe(map((event) => event.urlAfterRedirects)), {
     initialValue: this.router.url,
   });
+  readonly focusedAttempt = computed(() => this.currentUrl().split('?')[0] === '/student/mock-test/attempt');
   readonly bannerAttempt = computed(() =>
-    this.currentUrl().split('?')[0] === '/student/mock-test/attempt'
+    this.focusedAttempt()
       ? null
       : this.mockTest.activeAttempt(),
   );
@@ -69,7 +70,9 @@ export class Layout implements OnInit, OnDestroy {
       await this.mockTest.refresh();
       const attempt = this.bannerAttempt();
       if (attempt?.attemptId === selected.attemptId
-        && await this.mockTest.confirmEnd(attempt.answeredCount, attempt.questionCount)) {
+        && await (attempt.status === 'ready'
+          ? this.mockTest.confirmEnd(attempt.answeredCount, attempt.questionCount, true)
+          : this.mockTest.confirmEnd(attempt.answeredCount, attempt.questionCount))) {
         await this.mockTest.complete(attempt.attemptId);
       }
     } catch {

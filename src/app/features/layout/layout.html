@@ -1,10 +1,10 @@
 <!-- Main Application Layout Shell -->
 <div class="app-layout-shell">
   <!-- Fixed/Sticky Desktop Header -->
-  <app-header></app-header>
+  @if (!focusedAttempt()) { <app-header></app-header> }
 
   <!-- Scrollable Main Viewport Area -->
-  <main class="app-viewport-scroll" [class.with-attempt-banner]="bannerAttempt()">
+  <main class="app-viewport-scroll" [class.with-attempt-banner]="bannerAttempt()" [class.focused-attempt]="focusedAttempt()">
     <div class="app-content-container">
       <router-outlet></router-outlet>
     </div>
@@ -14,15 +14,17 @@
     <aside class="attempt-banner" aria-label="Ongoing mock test">
       <div class="attempt-banner-inner">
         <div class="attempt-banner-copy">
-          <strong>Mock test in progress</strong>
+          <strong>{{ attempt.status === 'ready' ? 'Test ready to start' : 'Mock test in progress' }}</strong>
           <span class="attempt-banner-title">{{ attempt.title }}</span>
         </div>
-        <span class="attempt-banner-time font-mono" role="timer" aria-label="Time remaining">{{ timeLeft() }}</span>
+        @if (attempt.status !== 'ready') {
+          <span class="attempt-banner-time font-mono" role="timer" aria-label="Time remaining">{{ timeLeft() }}</span>
+        }
         <div class="attempt-banner-actions">
           <button type="button" class="btn-primary" [disabled]="endingAttempt()"
-            (click)="mockTest.resume(attempt.attemptId)">Resume test</button>
+            (click)="mockTest.resume(attempt.attemptId)">{{ attempt.status === 'ready' ? 'Open test' : 'Resume test' }}</button>
           <button type="button" class="btn-secondary" [disabled]="endingAttempt()"
-            (click)="endActiveAttempt()">End test…</button>
+            (click)="endActiveAttempt()">{{ attempt.status === 'ready' ? 'Discard…' : 'End test…' }}</button>
         </div>
         @if (attemptError()) {
           <p class="attempt-banner-error" role="alert">{{ attemptError() }}</p>
@@ -32,5 +34,5 @@
   }
 
   <!-- Mobile Edge-Docked Bottom Nav -->
-  <app-bottom-nav></app-bottom-nav>
+  @if (!focusedAttempt()) { <app-bottom-nav></app-bottom-nav> }
 </div>

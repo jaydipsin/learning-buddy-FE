@@ -12,6 +12,148 @@ import { StudyText } from './study-text';
 vi.mock('@ionic/angular/standalone', () => ({ AlertController: class {} }));
 
 describe('Mock test reading view', () => {
+  function attemptFixture(activeMockTest = {}) {
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(), provideHttpClientTesting(), provideRouter([]),
+        { provide: ActiveMockTestService, useValue: activeMockTest },
+        { provide: ActivatedRoute, useValue: { queryParamMap: of(convertToParamMap({ attemptId: 'attempt' })) } },
+      ],
+    });
+    const fixture = TestBed.createComponent(MockTest);
+    fixture.detectChanges();
+    return { fixture, http: TestBed.inject(HttpTestingController), component: fixture.componentInstance };
+  }
+  const question = {
+    id: 'q', subject: 'Mathematics', prompt: 'What is 2 + 2?',
+    options: [{ label: 'A', text: '4' }, { label: 'B', text: '5' }],
+  };
+  const prepared = { attemptId: 'attempt', testId: 'test', title: 'Practice', courseId: 'course', questionCount: 1,
+    durationSeconds: 300, maximumMarks: 3, correctMarks: 3, negativeMarks: 0, serverTime: 0, expiresAt: null,
+    status: 'ready', remainingSeconds: 300, questions: [], answers: [] };
+  const running = { ...prepared, status: 'in-progress', expiresAt: 300000, questions: [question] };
+
+  it('shows instructions without questions or countdown until the explicit start', async () => {
+    const { fixture, http, component } = attemptFixture({ refresh: vi.fn() });
+    http.expectOne(req => req.url.endsWith('/questions')).flush({ data: prepared });
+    await Promise.resolve();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Your test is ready');
+    expect(fixture.nativeElement.querySelector('[role=timer]')).toBeNull();
+    expect(component.loadedQuestions()).toEqual([]);
+    const starting = component.startAttempt();
+    http.expectOne(req => req.url.endsWith('/start')).flush({ data: running });
+    await starting;
+    fixture.detectChanges();
+    expect(component.currentQuestion()?.id).toBe('q');
+    expect(component.timerWarning()).toBe(false);
+    expect(fixture.nativeElement.querySelector('[role=timer]')).not.toBeNull();
+    http.verify();
+  });
+
+  it('reloads the attempt when a retried Start receives a conflict', async () => {
+    const refresh = vi.fn();
+    const { http, component } = attemptFixture({ refresh });
+    http.expectOne(req => req.url.endsWith('/questions')).flush({ data: prepared });
+    await Promise.resolve();
+    const first = component.startAttempt();
+    http.expectOne(req => req.url.endsWith('/start')).error(new ProgressEvent('error'));
+    await first;
+    const retry = component.startAttempt();
+    http.expectOne(req => req.url.endsWith('/start')).flush({}, { status: 409, statusText: 'Conflict' });
+    await Promise.resolve();
+    http.expectOne(req => req.url.endsWith('/questions')).flush({ data: running });
+    await retry;
+    expect(component.status()).toBe('in-progress');
+    expect(component.currentQuestion()?.id).toBe('q');
+    expect(component.error()).toBe('');
+    expect(refresh).toHaveBeenCalled();
+    http.verify();
+  });
+
+  it('replays a lost answer response before saving the newer desired answer and mark', async () => {
+    const { http, component } = attemptFixture();
+    http.expectOne(req => req.url.endsWith('/questions')).flush({ data: running });
+    await Promise.resolve();
+    component.selectAnswer('A');
+    const original = http.expectOne(req => req.url.endsWith('/submit-answer/attempt'));
+    expect(original.request.body).toMatchObject({ answer: 'A', expectedRevision: 0, markedForReview: false });
+    component.selectAnswer('B');
+    component.toggleMark();
+    // The server saved A at revision 1, but its response was lost.
+    original.error(new ProgressEvent('error'));
+    await vi.waitFor(() => expect(component.saving().size).toBe(0));
+    expect(component.unsavedCount()).toBe(1);
+    component.retryUnsaved();
+    const replay = http.expectOne(req => req.url.endsWith('/submit-answer/attempt'));
+    expect(replay.request.body).toEqual(original.request.body);
+    replay.flush({ data: { questionId: 'q', selectedOptionIndex: 0, revision: 1 } });
+    await Promise.resolve();
+    const latest = http.expectOne(req => req.url.endsWith('/submit-answer/attempt'));
+    expect(latest.request.body).toMatchObject({ answer: 'B', markedForReview: true, expectedRevision: 1 });
+    latest.flush({ data: { questionId: 'q', selectedOptionIndex: 1, markedForReview: true, revision: 2 } });
+    await vi.waitFor(() => expect(component.saving().size).toBe(0));
+    expect(component.answers()['q']).toBe('B');
+    expect(component.marked().has('q')).toBe(true);
+    expect(component.unsavedCount()).toBe(0);
+    http.verify();
+  });
+
+  it('restores saved answer and review mark, reconciles conflicting edits, and can clear', async () => {
+    const { fixture, http, component } = attemptFixture();
+    const previous = { questionId: 'q', selectedOptionIndex: 1, revision: 3, markedForReview: true };
+    http.expectOne(req => req.url.endsWith('/questions')).flush({ data: { ...running, answers: [previous] } });
+    await Promise.resolve();
+    fixture.detectChanges();
+    expect(component.answers()['q']).toBe('B');
+    expect(component.marked().has('q')).toBe(true);
+    component.selectAnswer('A');
+    http.expectOne(req => req.url.endsWith('/submit-answer/attempt')).flush({}, { status: 409, statusText: 'Conflict' });
+    await Promise.resolve();
+    const latest = { ...previous, revision: 4, markedForReview: false };
+    http.expectOne(req => req.url.endsWith('/questions')).flush({ data: { ...running, answers: [latest] } });
+    await vi.waitFor(() => expect(component.saving().size).toBe(0));
+    expect(component.answers()['q']).toBe('B');
+    expect(component.marked().has('q')).toBe(false);
+    expect(component.error()).toContain('another session');
+    component.clearAnswer();
+    const clear = http.expectOne(req => req.url.endsWith('/submit-answer/attempt'));
+    expect(clear.request.body).toMatchObject({ answer: null, expectedRevision: 4, markedForReview: false });
+    clear.flush({ data: { questionId: 'q', selectedOptionIndex: null, isSkipped: true, revision: 5 } });
+    await vi.waitFor(() => expect(component.saving().size).toBe(0));
+    expect(component.answeredCount()).toBe(0);
+    http.verify();
+  });
+
+  it('uses the server terminal status when the deadline passes during completion', async () => {
+    const complete = vi.fn(async () => 'expired');
+    const { http, component } = attemptFixture({ complete });
+    http.expectOne(req => req.url.endsWith('/questions')).flush({ data: running });
+    await Promise.resolve();
+    await component.finishAttempt();
+    expect(complete).toHaveBeenCalledWith('attempt');
+    expect(component.status()).toBe('expired');
+    http.verify();
+  });
+
+  it('ignores a delayed questions response after completion and keeps the timer stopped', async () => {
+    const { http, component, fixture } = attemptFixture({ complete: vi.fn(async () => 'completed') });
+    http.expectOne(req => req.url.endsWith('/questions')).flush({ data: running });
+    await Promise.resolve();
+    const loading = component.loadAttempt();
+    const delayed = http.expectOne(req => req.url.endsWith('/questions'));
+    await component.finishAttempt();
+    delayed.flush({ data: { ...running, remainingSeconds: 299 } });
+    await loading;
+    fixture.detectChanges();
+    expect(component.status()).toBe('completed');
+    expect(component.isComplete()).toBe(true);
+    expect(component.isLoadingQuestion()).toBe(false);
+    expect(component.remainingSeconds()).toBe(0);
+    expect(fixture.nativeElement.textContent).toContain('Test complete');
+    expect(fixture.nativeElement.querySelector('[role=timer]')).toBeNull();
+    http.verify();
+  });
   it('keeps subscripts and powers attached, including signs and isotope labels', () => {
     const fixture = TestBed.createComponent(StudyText);
     fixture.componentRef.setInput('text', '[Co(NH₃)₆]³⁺ ⇌ 10⁻¹² × εᵣ + ²³⁵₉₂U');
@@ -65,7 +207,7 @@ describe('Mock test reading view', () => {
     expect(el.querySelector('strong')?.textContent?.trim()).toBe('Statement II:');
   });
 
-  it('submits the original label, resets the next radio group and locks saved answers', async () => {
+  it('autosaves the original label and serializes a changed answer and review mark', async () => {
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(), provideHttpClientTesting(), provideRouter([]),
@@ -97,18 +239,24 @@ describe('Mock test reading view', () => {
     el.querySelector<HTMLButtonElement>('[aria-label="Larger text"]')!.click();
     fixture.detectChanges();
     expect(el.querySelector('.large-text .selected sup')?.textContent).toBe('6');
-    el.querySelector<HTMLButtonElement>('.question-actions .btn-primary')!.click();
     const request = http.expectOne(req => req.url.endsWith('/submit-answer/attempt'));
     expect(request.request.method).toBe('PATCH');
-    expect(request.request.body).toEqual({ testId: 'test', questionId: 'one', answer: 'B' });
-    request.flush({ success: true });
+    expect(request.request.body).toEqual({ testId: 'test', questionId: 'one', answer: 'B', markedForReview: false, expectedRevision: 0 });
+    el.querySelectorAll('input')[0].click();
+    fixture.componentInstance.toggleMark();
+    request.flush({ success: true, data: { questionId: 'one', selectedOptionIndex: 1, revision: 1 } });
     await Promise.resolve();
+    const next = http.expectOne(req => req.url.endsWith('/submit-answer/attempt'));
+    expect(next.request.body).toEqual({ testId: 'test', questionId: 'one', answer: 'A', markedForReview: true, expectedRevision: 1 });
+    next.flush({ success: true, data: { questionId: 'one', selectedOptionIndex: 0, markedForReview: true, revision: 2 } });
+    await Promise.resolve();
+    fixture.componentInstance.goToQuestion(1);
     fixture.detectChanges();
     expect(el.querySelector('input:checked')).toBeNull();
     fixture.componentInstance.previousQuestion();
     fixture.detectChanges();
-    expect(el.querySelector<HTMLInputElement>('input:checked')?.value).toBe('B');
-    expect(el.querySelector('fieldset')?.disabled).toBe(true);
+    expect(el.querySelector<HTMLInputElement>('input:checked')?.value).toBe('A');
+    expect(el.querySelector('fieldset')?.disabled).toBe(false);
     http.verify();
   });
 });

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { StudyText } from './study-text';
 
 @Component({
@@ -8,12 +8,13 @@ import { StudyText } from './study-text';
   styleUrl: './answer-options.css',
   template: `
     <!-- Native radios supply arrow-key navigation. Only the original label goes to the API. -->
-    <fieldset [disabled]="saved() || blocked()">
-      <legend>{{ saved() ? 'Saved answer' : 'Choose one answer' }}</legend>
+    @for (group of radioGroups(); track group.id) {
+    <fieldset [disabled]="blocked()">
+      <legend>Choose one answer</legend>
       <div class="options">
         @for (option of options(); track option.label) {
           <label class="option" [class.selected]="chosen() === option.label">
-            <input type="radio" [name]="questionId()" [value]="option.label"
+            <input type="radio" [name]="group.id" [value]="option.label"
               [checked]="chosen() === option.label" (change)="choose.emit(option.label)" />
             <span class="option-letter">{{ option.label }}</span>
             <app-study-text [text]="option.text" />
@@ -24,13 +25,15 @@ import { StudyText } from './study-text';
         }
       </div>
     </fieldset>
+    }
   `,
 })
 export class AnswerOptions {
   readonly questionId = input.required<string>();
+  // A new question needs a fresh native radio group even when option labels match.
+  readonly radioGroups = computed(() => [{ id: this.questionId() }]);
   readonly options = input.required<readonly { label: string; text: string }[]>();
   readonly chosen = input<string>();
-  readonly saved = input.required<boolean>();
   readonly blocked = input.required<boolean>();
   readonly choose = output<string>();
 }

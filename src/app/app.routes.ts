@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/gurd/auth.guard';
 import { Layout } from './features/layout/layout';
+import type { MockTest } from './features/mock-test/mock-test';
       
 export const routes: Routes = [
   {
@@ -39,6 +40,8 @@ export const routes: Routes = [
       },
       {
         path: 'student/mock-test/attempt',
+        canDeactivate: [(component: MockTest, _current, _state, next) =>
+          next.url.startsWith('/auth') || component.confirmNavigation()],
         loadComponent: () =>
           import('./features/mock-test/mock-test').then((c) => c.MockTest),
         title: 'Mock Test Attempt',
