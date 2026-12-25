@@ -1,209 +1,111 @@
-import { Component, inject, OnInit, computed } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { RouterModule } from '@angular/router';
-import { dashboardStore } from '../store/dashboard.store';
-import { appStore } from '../../../core/store/app.store';
+import { DatePipe, DecimalPipe, NgTemplateOutlet } from '@angular/common';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
+import { activeCourseId, availableBenchmark, availableSubject, QuestionInventoryService } from '../../../core/services/question-inventory.service';
+import { ActiveMockTestService } from '../../../core/services/active-mock-test.service';
+import { PlatformDirective } from '../../../shared/directives/platform.directive';
 import {
-  StatCardComponent,
-  ProgressRingComponent,
   ProgressBarComponent,
-  BadgeComponent,
+  ProgressRingComponent,
   SkeletonLoaderComponent,
-  EmptyStateComponent,
+  StatCardComponent,
+  StudyIcon,
 } from '../../../shared/components/ui';
-import { TimeFormatPipe, OrdinalPipe } from '../../../shared/pipes';
+import { TimeFormatPipe } from '../../../shared/pipes';
+import { authStore } from '../../auth/store/auth.store';
 import { ChatComponent } from '../../chat/component/chat.component';
+import { dashboardStore } from '../store/dashboard.store';
+import { comparisonRange } from '../interface';
+import { DashboardPracticeCard } from './dashboard-practice-card';
+import { DashboardDesktop, DashboardMobile } from './dashboard-layout';
+import { DashboardMotion } from './dashboard-motion';
+import { ScoreTrend } from './score-trend';
 
 @Component({
   selector: 'app-dashboard',
-  standalone: true,
-  imports: [
-    CommonModule,
-    RouterModule,
-    StatCardComponent,
-    ProgressRingComponent,
-    ProgressBarComponent,
-    BadgeComponent,
-    SkeletonLoaderComponent,
-    ChatComponent,
-  ],
+  providers: [dashboardStore],
+  imports: [DatePipe, DecimalPipe, NgTemplateOutlet, RouterLink, PlatformDirective, ProgressBarComponent,
+    ProgressRingComponent, SkeletonLoaderComponent, StatCardComponent, TimeFormatPipe, ChatComponent,
+    DashboardDesktop, DashboardMobile, DashboardPracticeCard, StudyIcon, DashboardMotion, ScoreTrend],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.css',
 })
 export class Dashboard implements OnInit {
-  readonly dashboardStore = inject(dashboardStore);
-  readonly appStore = inject(appStore);
-  readonly Math = Math;
+  readonly today = new Date();
+  readonly store = inject(dashboardStore);
+  readonly activeMockTest = inject(ActiveMockTestService);
+  private readonly auth = inject(authStore);
+  private readonly questionInventory = inject(QuestionInventoryService);
+  private readonly courseId = computed(() => activeCourseId(this.auth.userData()));
+  private readonly inventoryResource = rxResource({
+    params: () => this.courseId(),
+    stream: ({ params }) => this.questionInventory.getConfiguration(params),
+  });
+  private readonly inventory = computed(() => {
+    if (this.inventoryResource.isLoading() || !this.inventoryResource.hasValue()) return undefined;
+    const data = this.inventoryResource.value();
+    return data.courseId === this.courseId() ? data : undefined;
+  });
+  readonly historicalPaper = computed(() => availableBenchmark(this.inventory()));
+  readonly historicalPaperAvailable = computed(() => !!this.historicalPaper());
+
+  practiceSubject(name: string | undefined): string | undefined {
+    return availableSubject(this.inventory(), name)?.name;
+  }
+  readonly name = computed(() => this.store.userName() || this.auth.userData()?.userName);
+  readonly chatOpen = signal(false);
+  readonly chatDraft = signal('');
+  readonly statusMessage = computed(() => {
+    if (this.store.isLoading()) return 'Loading your dashboard…';
+    if (this.store.loadFailed()) return 'Couldn’t load this information.';
+    return '';
+  });
+
+  readonly subjectReport = computed(() => {
+    const details = this.store.lastMockTestDetails();
+    if (!details?.date) return null;
+    const subjects = (details.subjectWisePerformance ?? []).filter(subject => subject.score != null);
+    return subjects.length ? { date: details.date, subjects } : null;
+  });
+
+  readonly additionalWeakTopics = computed(() => {
+    const scored = new Set(this.store.needsImprovementAreas().map(item => item.topic));
+    return this.store.recommendations().weakTopics.filter(topic => !scored.has(topic));
+  });
+
+  readonly range = comparisonRange;
+  readonly result = computed(() => {
+    const history = this.store.recentMockTests();
+    const details = this.store.lastMockTestDetails();
+    const latestDate = [details?.date, ...history.map(test => test.date)]
+      .filter((date): date is string => !!date)
+      .sort((a, b) => Date.parse(b) - Date.parse(a))[0];
+    if (!latestDate) return null;
+
+    const rows = history.filter(test => test.date === latestDate);
+    const row = rows.find(r => r._id === details?.attemptId) ?? rows[0];
+    const matching = details?.attemptId ? (details.attemptId === row?._id ? details : null) : details?.date === latestDate && rows.length <= 1 ? details : null;
+    const score = row?.score ?? matching?.scoreDetails?.score;
+    // The API uses zero while cohort percentiles are unavailable.
+    const percentile = [row?.percentile, matching?.scoreDetails?.percentile]
+      .find(value => value != null && value > 0 && value <= 100);
+    return {
+      title: row?.mockTestLabel,
+      date: latestDate,
+      score: typeof score === 'number' && Number.isFinite(score) ? score : null,
+      percentile,
+      details: matching,
+    };
+  });
+
+  readonly trend = computed(() => {
+    const rows = this.store.recentMockTests();
+    const latest = rows.find(r => r.date && r.score != null);
+    return latest ? rows.filter(r => r.courseId === latest.courseId && r.mockTestType === latest.mockTestType) : [];
+  });
 
   ngOnInit(): void {
-    this.dashboardStore.getDashboardData();
+    this.store.getDashboardData();
   }
-
-  readonly isLoading = computed(() => this.dashboardStore.isLoading());
-
-  readonly userDisplayName = computed(() => {
-    return (
-      this.dashboardStore.userName() ||
-      this.appStore.appData()?.userDetails?.userName ||
-      'Candidate'
-    );
-  });
-
-  readonly hasTestData = computed(() => {
-    const details = this.dashboardStore.lastMockTestDetails();
-    const recent = this.dashboardStore.recentMockTests();
-    return (
-      (details && details.scoreDetails && details.scoreDetails.totalMarks > 0) ||
-      (recent && recent.length > 0)
-    );
-  });
-
-  // Latest mock test metrics computed from real store or high-yield demo baseline
-  readonly latestScore = computed(() => {
-    const d = this.dashboardStore.lastMockTestDetails();
-    if (d && d.scoreDetails && d.scoreDetails.totalMarks > 0) {
-      const scored = Math.round(d.scoreDetails.marksObtained);
-      const total = d.scoreDetails.totalMarks;
-      const percentage = Math.round((scored / total) * 100);
-      return {
-        scored,
-        total,
-        percentage,
-        correct: d.questionAnalysis?.correctAnswers ?? 0,
-        wrong: d.questionAnalysis?.wrongAnswers ?? 0,
-      };
-    }
-    return { scored: 512, total: 720, percentage: 71, correct: 128, wrong: 34 };
-  });
-
-  readonly percentile = computed(() => {
-    const d = this.dashboardStore.lastMockTestDetails();
-    if (d?.scoreDetails?.percentile && d.scoreDetails.percentile > 0) {
-      return d.scoreDetails.percentile;
-    }
-    return 89.4;
-  });
-
-  readonly airRank = computed(() => {
-    const r = this.dashboardStore.airRank();
-    if (r && r > 0) return r;
-    return 1247;
-  });
-
-  readonly timeVelocity = computed(() => {
-    const d = this.dashboardStore.lastMockTestDetails();
-    if (d?.attemptDetails && d.attemptDetails.timeLimit > 0) {
-      const spentMin = Math.round(d.attemptDetails.timeTaken / 60);
-      const totalMin = Math.round(d.attemptDetails.timeLimit / 60);
-      return { spentMin, totalMin };
-    }
-    return { spentMin: 168, totalMin: 180 };
-  });
-
-  readonly subjects = computed(() => {
-    const subList = this.dashboardStore.lastMockTestDetails()?.subjectWisePerformance;
-    if (subList && subList.length > 0) {
-      return subList.map((s) => ({
-        name: s.subjectName || 'Subject',
-        accuracy: Math.round(s.score || 0),
-        correct: Math.round(s.marksObtained / 4), // 4 marks per question standard
-        total: Math.round(s.idealTime / 30) || 45,
-        avgTime: (s.averageTimePerQuestion / 60).toFixed(1),
-        targetAccuracy: 75,
-      }));
-    }
-    // High-yield STEM defaults
-    return [
-      { name: 'Physics', accuracy: 70, correct: 42, total: 60, avgTime: '1.8', targetAccuracy: 75 },
-      { name: 'Chemistry', accuracy: 63, correct: 38, total: 60, avgTime: '2.1', targetAccuracy: 70 },
-      { name: 'Mathematics', accuracy: 80, correct: 48, total: 60, avgTime: '1.5', targetAccuracy: 80 },
-    ];
-  });
-
-  readonly strengths = computed(() => {
-    const list = this.dashboardStore.strengthAreas();
-    if (list && list.length > 0) {
-      return list.map((item) => ({
-        topic: item.topic,
-        subject: 'STEM High-Yield',
-        accuracy: item.score,
-      }));
-    }
-    return [
-      { topic: 'Coordinate Geometry', subject: 'Mathematics', accuracy: 95 },
-      { topic: 'Mechanics — Laws of Motion', subject: 'Physics', accuracy: 88 },
-      { topic: 'Matrices & Determinants', subject: 'Mathematics', accuracy: 92 },
-      { topic: 'Electrostatics', subject: 'Physics', accuracy: 85 },
-    ];
-  });
-
-  readonly weaknesses = computed(() => {
-    const list = this.dashboardStore.needsImprovementAreas();
-    if (list && list.length > 0) {
-      return list.map((item) => ({
-        topic: item.topic,
-        subject: item.subject || 'Chemistry',
-        accuracy: item.score,
-        trend: item.status === 'declined' ? 'declining' : item.status === 'improved' ? 'improving' : 'flat',
-      }));
-    }
-    return [
-      { topic: 'Organic Chemistry — Reactions', subject: 'Chemistry', accuracy: 38, trend: 'declining' },
-      { topic: 'Thermodynamics', subject: 'Physics', accuracy: 42, trend: 'flat' },
-      { topic: 'Inorganic Coordination', subject: 'Chemistry', accuracy: 45, trend: 'improving' },
-      { topic: 'Probability & Permutations', subject: 'Mathematics', accuracy: 48, trend: 'flat' },
-    ];
-  });
-
-  readonly recentTests = computed(() => {
-    const list = this.dashboardStore.recentMockTests();
-    if (list && list.length > 0) {
-      return list.map((t) => ({
-        name: t.mockTestLabel || 'Mock Test',
-        date: t.date ? new Date(t.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : 'Recent',
-        score: Math.round(t.score),
-        total: 100, // percentage based
-        delta: 2.5,
-        type: t.mockTestType || 'Mock',
-      }));
-    }
-    return [
-      { name: 'Full Mock Test #7', date: 'Apr 15', score: 512, total: 720, delta: 2.8, type: 'Full Mock' },
-      { name: 'Full Mock Test #6', date: 'Apr 12', score: 492, total: 720, delta: 3.3, type: 'Full Mock' },
-      { name: 'Physics — Optics Special', date: 'Apr 10', score: 42, total: 60, delta: -2.0, type: 'Subject' },
-      { name: 'Full Mock Test #5', date: 'Apr 08', score: 468, total: 720, delta: 2.5, type: 'Full Mock' },
-    ];
-  });
-
-  readonly insights = computed(() => {
-    const list = this.dashboardStore.whatToDoNext();
-    if (list && list.length > 0) {
-      return list.map((item, idx) => ({
-        title: item.action,
-        description: item.details,
-        action: item.tag || 'Start Practice',
-        actionType: idx === 0 ? 'danger' : 'info',
-      }));
-    }
-    return [
-      {
-        title: 'Organic Chemistry requires rapid drills',
-        description: 'Accuracy slipped from 43% to 38% across your last 3 attempts. Estimated mark leak: ~24 marks.',
-        action: 'Launch Drill',
-        actionType: 'danger',
-      },
-      {
-        title: 'Chemistry pace exceeds target benchmark',
-        description: '2.1 min/question vs 1.0 min ideal budget. This reduces buffer time for Mathematics.',
-        action: 'Time Sprints',
-        actionType: 'warning',
-      },
-      {
-        title: 'Mathematics accuracy remains elite',
-        description: '80% subject accuracy. Protect this score while targeting higher speed on questions 1-15.',
-        action: 'Maintain Lead',
-        actionType: 'success',
-      },
-    ];
-  });
 }

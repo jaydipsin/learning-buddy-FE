@@ -2,6 +2,7 @@
   <!-- Card Header -->
   <div class="stat-card-header">
     <span class="stat-card-label">{{ label }}</span>
+    @if (icon) { <span class="metric-mark" [attr.data-icon]="icon"><app-study-icon [name]="icon" /></span> }
     
     @if (badge) {
       <span class="badge-minimal stat-badge" [ngClass]="badgeClass">

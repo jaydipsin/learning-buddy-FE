@@ -2,7 +2,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { Component, ElementRef, TemplateRef, afterRenderEffect, contentChild, inject, input } from '@angular/core';
 import { IonContent } from '@ionic/angular/standalone';
 import { PlatformDirective } from '../../../shared/directives/platform.directive';
-import { PracticeScene } from './practice-scene';
+import { PracticeScene } from '../../../shared/components/practice-scene/practice-scene';
 import { AuthMotion } from './auth-motion';
 
 @Component({

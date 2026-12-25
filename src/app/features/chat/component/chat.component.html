@@ -1,5 +1,6 @@
-<div class="chat-panel">
+<div class="chat-panel" [class.embedded]="embedded()">
     <!-- Chat Header -->
+    @if (!embedded()) {
     <div class="chat-header">
         <div>
             <div class="text-xs font-bold text-[var(--color-text-main)]">AI Study Copilot</div>
@@ -11,6 +12,7 @@
         <span class="badge-minimal badge-blue text-[10px]">GPT-4o</span>
     </div>
 
+    }
     <!-- Chat Messages Body -->
     <div class="chat-body">
         @if (chatStore.chatHistory().length === 0) {
@@ -56,9 +58,9 @@
     <!-- Chat Input -->
     <div class="chat-input-area">
         <div class="relative">
-            <input type="text" [(ngModel)]="chatMessage" (keyup.enter)="sendMessage()"
+            <input type="text" [ngModel]="draft()" (ngModelChange)="draft.set($event)" (keyup.enter)="sendMessage()" aria-label="Message your AI mentor"
                 placeholder="Ask a question..." class="chat-input">
-            <button (click)="sendMessage()" class="chat-send-btn">
+            <button (click)="sendMessage()" class="chat-send-btn" aria-label="Send message">
                 <svg class="w-3.5 h-3.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/>
                 </svg>

@@ -1,17 +1,24 @@
 import { Routes } from '@angular/router';
-import { authGuard, restrictLoginGuard } from './core/gurd/auth.guard';
+import { authGuard } from './core/gurd/auth.guard';
 import { Layout } from './features/layout/layout';
+import type { MockTest } from './features/mock-test/mock-test';
       
 export const routes: Routes = [
   {
     path: '',
     component: Layout,
     canActivate: [authGuard],
+    canActivateChild: [authGuard],
     children: [
       {
         path: '',
         redirectTo: 'student/dashboard',
         pathMatch: 'full',
+      },
+      {
+        path: 'profile',
+        loadComponent: () => import('./features/profile/profile').then(c => c.Profile),
+        title: 'Profile',
       },
       {
         path: 'student/dashboard',
@@ -33,9 +40,16 @@ export const routes: Routes = [
       },
       {
         path: 'student/mock-test/attempt',
+        canDeactivate: [(component: MockTest, _current, _state, next) =>
+          next.url.startsWith('/auth') || component.confirmNavigation()],
         loadComponent: () =>
           import('./features/mock-test/mock-test').then((c) => c.MockTest),
         title: 'Mock Test Attempt',
+      },
+      {
+        path: 'student/mock-test/result/:attemptId',
+        loadComponent: () => import('./features/mock-test/attempt-review').then(c => c.AttemptReview),
+        title: 'Test result',
       },
       {
         path: 'student/chat',
@@ -49,7 +63,6 @@ export const routes: Routes = [
   {
     path: 'auth',
     loadChildren: () => import('./features/auth/auth.routes').then(r => r.AUTH_ROUTES),
-    canActivate: [restrictLoginGuard],
   },
   {
     path: 'reset-password',

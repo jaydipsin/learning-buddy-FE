@@ -1,83 +1,50 @@
+export interface HistoricalComparison {
+  year: number; booklet: string; appeared: number; source: string;
+  percentile: [number, number] | null; rank: [number, number] | null;
+}
+
+interface StudyArea {
+  subject?: string; topic: string; score: number; level?: 'topic' | 'subject';
+  correct?: number; attempted?: number;
+}
+
 export interface IDashboardInitialState {
   isLoading: boolean;
+  loadFailed: boolean;
   userName: string;
-  airRank: number; // AI-generated rank for the user based on their performance
+  airRank: number | null;
   lastMockTestDetails: ILastMockTestDetails | null;
-  recommendations: {
-    weakTopics: string[];
-    suggestedResources: string[];
-    nextSteps: string[];
-  };
-
-  strengthAreas: {
-    topic: string;
-    score: number; // Percentage score for the topic
-  }[];
-
-  needsImprovementAreas: {
-    topic: string;
-    score: number; // Percentage score for the topic
-    subject: string; // Subject to which the topic belongs
-    status: "improved" | "declined" | "same"; // To track if the performance in this topic has improved, declined, or stayed the same compared to the previous mock test
-  }[];
-
+  comparison: (HistoricalComparison & { attemptId: string; date: string; title: string; marks: number }) | null;
+  activeAttempt: { attemptId: string; title: string; expiresAt: number | null; status?: 'ready' | 'in-progress' } | null;
+  coach: { source: 'groq' | 'study-rules'; note: string } | null;
+  recommendations: { weakTopics: string[]; suggestedResources: string[]; nextSteps: string[] };
+  strengthAreas: StudyArea[];
+  needsImprovementAreas: StudyArea[];
   recentMockTests: {
-    _id: string;
-    date: Date;
-    score: number;
-    percentile: number;
-    mockTestType: string;
-    mockTestLabel: string;
-  }[]; // List of recent mock tests with date, score, and percentile
-
-  onGoingMockTest: {
-    _id: string;
-    title: string;
-    timeLimit: number;
-    timeTaken: number;
-    remainingTime: number;
-    currentQuestionIndex: number;
-    totalQuestions: number;
-  }[] | null;
-
-  whatToDoNext: {
-    action: string; // e.g., "Focus on weak topics", "Review last mock test analysis", "Attempt more questions"
-    details: string; // Additional details or resources for the recommended action
-    tag: string; // e.g., "Start Practice", "Review Analysis", "Explore Resources",
+    _id: string; date?: string | null; score?: number | null; percentile: number | null;
+    mockTestType: string; mockTestLabel: string; reviewAvailable?: boolean; courseId?: string;
   }[];
+  whatToDoNext: { action: string; details: string; tag: string; attemptId?: string; subject?: string }[];
 }
 
 export interface ILastMockTestDetails {
-  date: Date | null;
+  attemptId?: string; reviewAvailable?: boolean; date?: string | null;
   scoreDetails: {
-    score: number;
-    marksObtained: number;
-    totalMarks: number;
-    percentile: number;
+    score: number | null; marksObtained: number | null; totalMarks: number | null; percentile: number | null;
   };
   questionAnalysis: {
-    totalQuestions: number;
-    correctAnswers: number;
-    wrongAnswers: number;
+    totalQuestions: number; correctAnswers: number; wrongAnswers: number; unanswered?: number; accuracy?: number | null;
   };
-  attemptDetails: {
-    attempts: number;
-    timeTaken: number; // in seconds
-    timeLimit: number; // in seconds
-  };
+  attemptDetails: { attempts: number; timeTaken: number | null; timeLimit: number | null };
   subjectWisePerformance: {
-    subjectName: string;
-    subjectId: string;
-    score: number;
-    marksObtained: number;
-    // totalMarks: number;
-    percentile: number;
-    timeTaken: number; // in seconds
-    idealTime: number; // in seconds
-    averageTimePerQuestion: number; // in seconds
-    improvementStatus: "improved" | "declined" | "same" | null;
+    subjectName: string; subjectId: string | null; score: number; marksObtained?: number;
+    totalMarks?: number; attempted?: number; correct?: number; averageTimePerQuestion?: number | null;
   }[];
-  //   This is for future not plan to implement now
+  mockRank: number | null;
+}
 
-  mockRank: number;
+export function comparisonRange(value: [number, number] | null | undefined): string {
+  if (!value) return '—';
+  const format = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 7 });
+  return value[0] === value[1] ? format.format(value[0]) : value.map(n => format.format(n)).join('–');
 }

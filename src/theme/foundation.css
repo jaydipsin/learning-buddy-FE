@@ -6,11 +6,11 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
-  min-block-size: var(--control-height);
-  padding: var(--space-3) var(--space-5);
+  min-block-size: var(--touch-target);
+  padding: var(--space-2) var(--space-4);
   border: var(--border-width) solid transparent;
-  border-radius: var(--radius-md);
-  font: var(--weight-semibold) var(--text-body) / var(--leading-tight) var(--font-body);
+  border-radius: var(--action-radius);
+  font: var(--weight-semibold) var(--action-text) / var(--leading-tight) var(--font-body);
   text-align: center;
   text-decoration: none;
   cursor: pointer;

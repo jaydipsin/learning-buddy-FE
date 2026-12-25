@@ -1,16 +1,19 @@
 import {
-  afterNextRender, Component, CUSTOM_ELEMENTS_SCHEMA, DestroyRef, ElementRef, inject, signal,
+  afterNextRender, Component, CUSTOM_ELEMENTS_SCHEMA, DestroyRef, ElementRef, inject, input, signal,
 } from '@angular/core';
 import type { ModelViewerElement } from '@google/model-viewer';
 import type { gsap } from 'gsap';
 
 @Component({
   selector: 'app-practice-scene',
+  host: { '[class.compact]': 'compact()' },
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './practice-scene.html',
   styleUrl: './practice-scene.css',
 })
 export class PracticeScene {
+  // Compact dashboard cards reserve the 3D renderer for a visible desktop scene.
+  readonly compact = input(false);
   readonly viewerEnabled = signal(false);
   readonly modelReady = signal(false);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -19,14 +22,17 @@ export class PracticeScene {
 
   constructor() {
     afterNextRender(() => {
-      const preference = matchMedia('(prefers-reduced-motion: no-preference)');
+      const preference = matchMedia(this.compact()
+        ? '(min-width: 768px) and (prefers-reduced-motion: no-preference)'
+        : '(prefers-reduced-motion: no-preference)');
+      let visible = !this.compact() || typeof IntersectionObserver === 'undefined';
       let generation = 0;
       const update = async () => {
         const version = ++generation;
         this.motion?.revert();
         this.viewerEnabled.set(false);
         this.modelReady.set(false);
-        if (!preference.matches) return;
+        if (!visible || !preference.matches) return;
 
         const animate = import('gsap').then(({ gsap }) => {
           if (version !== generation) return;
@@ -79,9 +85,17 @@ export class PracticeScene {
         await Promise.allSettled([animate, viewer]);
       };
       preference.addEventListener('change', update);
+      const observer = visible ? undefined : new IntersectionObserver(entries => {
+        if (!entries.some(entry => entry.isIntersecting)) return;
+        visible = true;
+        observer?.disconnect();
+        void update();
+      });
+      observer?.observe(this.host.nativeElement);
       void update();
       this.destroy.onDestroy(() => {
         ++generation;
+        observer?.disconnect();
         preference.removeEventListener('change', update);
         this.motion?.revert();
       });

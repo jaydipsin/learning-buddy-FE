@@ -111,3 +111,15 @@
 .chat-send-btn:hover {
   background-color: var(--color-primary-hover);
 }
+
+.embedded .quick-chip,
+.embedded .chat-send-btn {
+  min-height: var(--touch-target);
+  min-width: var(--touch-target);
+}
+
+.embedded .chat-input {
+  min-height: calc(var(--touch-target) + var(--space-3));
+  padding-right: calc(var(--touch-target) + var(--space-3));
+  font-size: var(--text-input);
+}

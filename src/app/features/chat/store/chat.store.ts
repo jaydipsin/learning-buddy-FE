@@ -1,6 +1,7 @@
-import { patchState, signalStore, withMethods, withState } from "@ngrx/signals";
+import { patchState, signalStore, withHooks, withMethods, withState } from "@ngrx/signals";
 import { ChatService } from "../service/chat.service";
-import { inject, Inject } from "@angular/core";
+import { effect, inject } from "@angular/core";
+import { authStore } from "../../auth/store/auth.store";
 
 interface IChat {
     chatHistory: any[];
@@ -16,8 +17,10 @@ export const ChatStore = signalStore(
         error: null,
     }),
 
-    withMethods((store, chatService = inject(ChatService)) => ({
+    withMethods((store, chatService = inject(ChatService), auth = inject(authStore)) => ({
         chatWithAiMentor: async (message: string) => {
+            if (store.loading()) return;
+            const version = auth.sessionVersion();
             patchState(store, { loading: true })
 
             const history = store.chatHistory();
@@ -26,8 +29,8 @@ export const ChatStore = signalStore(
             })
 
             try {
-                chatService.aiChatApi(message, (chunk: string) => {
-                    setTimeout(() => {
+                await chatService.aiChatApi(message, (chunk: string) => {
+                    if (version === auth.sessionVersion()) {
                         patchState(store, (state) => {
                             const currentHistory = [...state.chatHistory];
                             const lastIndex = currentHistory.length - 1;
@@ -39,14 +42,23 @@ export const ChatStore = signalStore(
 
                             return { chatHistory: currentHistory };
                         });
-                    }, 0);
+                    }
                 })
             } catch (error: any) {
-                patchState(store, { error: error?.message || "Something went wrong" });
+                if (version === auth.sessionVersion()) patchState(store, { error: error?.message || "Something went wrong" });
             } finally {
-                patchState(store, { loading: false })
+                if (version === auth.sessionVersion()) patchState(store, { loading: false })
             }
         },
 
-    }))
+    })),
+    withHooks({
+        onInit(store) {
+            const auth = inject(authStore);
+            effect(() => {
+                auth.sessionVersion();
+                patchState(store, { chatHistory: [], loading: false, error: null });
+            });
+        }
+    })
 )

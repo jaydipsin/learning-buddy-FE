@@ -1,4 +1,5 @@
 export * from './stat-card/stat-card';
+export * from './study-icon';
 export * from './progress-ring/progress-ring';
 export * from './progress-bar/progress-bar';
 export * from './badge/badge';

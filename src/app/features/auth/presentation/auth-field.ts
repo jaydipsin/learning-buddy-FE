@@ -41,6 +41,9 @@ export class AuthField {
     if (!field.touched) return '';
     if (field.hasError('required')) return this.label() + ' is required.';
     if (field.hasError('email')) return 'Enter a valid email address.';
+    if (field.hasError('pattern')) return 'Enter a valid ' + this.label().toLowerCase() + '.';
+    if (field.hasError('maxlength')) return 'Use no more than ' + field.getError('maxlength')?.requiredLength + ' characters.';
+    if (field.hasError('passwordByteLimit')) return 'Use a shorter password (maximum 72 bytes).';
     const length = field.getError('minlength')?.requiredLength;
     if (length) return 'Use at least ' + length + ' characters.';
     if (this.matches() && field.value !== this.group().controls[this.matches()].value) {

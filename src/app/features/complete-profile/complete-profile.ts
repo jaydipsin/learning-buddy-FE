@@ -1,17 +1,14 @@
-import { Component, computed, effect, inject, OnInit, signal } from '@angular/core';
-import { FormBuilder, FormGroup, ReactiveFormsModule, FormArray, FormControl, FormsModule } from '@angular/forms';
+import { Component, inject, OnInit, signal } from '@angular/core';
+import { ReactiveFormsModule, FormArray, FormControl } from '@angular/forms';
 import { AuthFormService } from '../../core/services/auth.form.service';
-import { Role } from '../../shared/models/global.interface';
 import { authStore } from '../auth/store/auth.store';
 import { ToastrService } from 'ngx-toastr';
-import { ActivatedRoute } from '@angular/router';
-import { LocalStorageService } from '../../core/services/local-storage.service';
 
 import { IonContent } from '@ionic/angular/standalone';
 
 @Component({
   selector: 'app-complete-profile',
-  imports: [ReactiveFormsModule, FormsModule, IonContent],
+  imports: [ReactiveFormsModule, IonContent],
   templateUrl: './complete-profile.html',
   styleUrl: './complete-profile.css',
 })
@@ -24,59 +21,18 @@ export class CompleteProfile implements OnInit {
   selectedCommitment = signal('5h');
 
   // Forms
-  completeProfileForm!: FormGroup;
-  courses = signal<any[] | null | undefined>(null);
-
-  // Inject Dependencies
-  store = inject(authStore);
-  authFormService = inject(AuthFormService);
-  toastr = inject(ToastrService);
-
-  constructor(
-    private route: ActivatedRoute,
-    private storageService: LocalStorageService
-  ) {
-    // Synchronize store courses with local courses signal
-    effect(() => {
-      this.courses.set(this.store.courses());
-    });
-
-    // Optionally populate form with existing user data when it arrives
-    effect(() => {
-      const userData = this.store.userData();
-      if (userData) {
-        if (userData.userName && !this.completeProfileForm.get('userName')?.value) {
-          this.completeProfileForm.get('userName')?.setValue(userData.userName);
-        }
-
-        // Populate course array
-        if (userData.course && Array.isArray(userData.course) && this.courseFormArray.length === 0) {
-          userData.course.forEach((c: any) => {
-            const courseId = typeof c === 'string' ? c : (c.id || c._id);
-            if (courseId) {
-              this.courseFormArray.push(new FormControl(courseId));
-            }
-          });
-        }
-      }
-    });
-  }
+  readonly store = inject(authStore);
+  readonly completeProfileForm = inject(AuthFormService).createCompleteProfileForm();
+  readonly courses = this.store.courses;
+  private readonly toastr = inject(ToastrService);
 
   ngOnInit(): void {
-    this.route.queryParams.subscribe((params) => {
-      const token = params['token'];
-      console.log("Token : ", token);
-      if (token) {
-        this.storageService.saveUserData({ accessToken: token });
-      }
-      this.store.loadStorage();
-      if (this.store.accessToken()) {
-        this.store.fetchProfile();
-      }
-      this.store.getAllCourses();
-    });
-    // Initialize form controls
-    this.completeProfileForm = this.authFormService.createCompleteProfileForm();
+    const user = this.store.userData();
+    this.completeProfileForm.patchValue({ userName: user?.userName || '' });
+    for (const course of user?.course || []) {
+      if (course.id) this.courseFormArray.push(new FormControl(course.id));
+    }
+    void this.store.getAllCourses();
   }
 
   // Getters
@@ -135,6 +91,7 @@ export class CompleteProfile implements OnInit {
   }
 
   handleNext() {
+    if (this.store.isLoading() || this.store.coursesLoading()) return;
     // Step 1 check
     if (this.currentStep() === 1) {
       if (!this.isStep1Valid()) {
@@ -157,7 +114,7 @@ export class CompleteProfile implements OnInit {
   // Submit complete profile form
   submitProfile() {
     const userData = this.store.userData();
-    const userId = userData?.id || (userData as any)?._id;
+    const userId = userData?.id;
 
     if (!userId) {
       this.toastr.error('User ID not found. Please log in again.', 'Error');
@@ -165,10 +122,9 @@ export class CompleteProfile implements OnInit {
     }
 
     const payload = {
-      ...this.completeProfileForm.value,
+      userName: this.completeProfileForm.value.userName.trim(),
+      course: this.courseFormArray.value,
       avatar: this.selectedAvatar(),
-      id: userId,
-      role: Role.Student.toUpperCase(),
     };
 
     this.store.completeProfile(payload);

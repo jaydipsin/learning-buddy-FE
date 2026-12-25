@@ -1,11 +1,12 @@
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthService } from '../../../../core/services/auth.service';
 import { AuthFormService } from '../../../../core/services/auth.form.service';
 import { AuthLayout } from '../../presentation/auth-layout';
 import { AuthField } from '../../presentation/auth-field';
+import { authStore } from '../../store/auth.store';
 
 @Component({
   selector: 'app-reset-password',
@@ -15,7 +16,6 @@ import { AuthField } from '../../presentation/auth-field';
 })
 export class ResetPassword {
   readonly resetForm = inject(AuthFormService).createResetPasswordForm();
-  readonly resetStatus = toSignal(this.resetForm.statusChanges, { initialValue: this.resetForm.status });
   readonly isLoading = signal(false);
   readonly message = signal('');
   readonly isSuccess = signal(false);
@@ -23,6 +23,7 @@ export class ResetPassword {
   private readonly router = inject(Router);
   private readonly authService = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly store = inject(authStore);
   private redirect?: ReturnType<typeof setTimeout>;
 
   constructor() {
@@ -44,6 +45,7 @@ export class ResetPassword {
     this.authService.resetPassword(this.token, newPassword, confirmNewPassword)
       .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
         next: res => {
+          this.store.clearUserData();
           this.isLoading.set(false);
           this.isSuccess.set(true);
           this.message.set(res.message || 'Your password has been reset.');

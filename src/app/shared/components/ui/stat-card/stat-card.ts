@@ -1,5 +1,6 @@
 import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { StudyIcon, type StudyIconName } from '../study-icon';
 
 export type StatCardBadgeVariant = 'blue' | 'green' | 'amber' | 'red' | 'purple' | 'teal';
 export type StatTrend = 'up' | 'down' | 'flat';
@@ -12,12 +13,13 @@ export interface StatCardBadge {
 @Component({
   selector: 'app-stat-card',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, StudyIcon],
   templateUrl: './stat-card.html',
   styleUrl: './stat-card.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class StatCardComponent {
+  @Input() icon?: StudyIconName;
   @Input({ required: true }) label!: string;
   @Input({ required: true }) value!: string | number;
   @Input() subtitle?: string;

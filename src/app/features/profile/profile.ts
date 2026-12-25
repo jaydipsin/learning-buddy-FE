@@ -13,9 +13,9 @@ import { authStore } from '../auth/store/auth.store';
 export class Profile implements OnInit {
   readonly store = inject(authStore);
   readonly form = inject(FormBuilder).group({
-    userName: ['', [Validators.required, Validators.maxLength(50)]],
+    userName: ['', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(50)]],
     avatar: ['', Validators.maxLength(2048)],
-    course: [[] as string[]],
+    course: [[] as string[], Validators.required],
   });
 
   ngOnInit(): void {
@@ -59,7 +59,7 @@ export class Profile implements OnInit {
     }
     const value = this.form.getRawValue();
     this.store.updateProfile({
-      userName: value.userName || '',
+      userName: value.userName?.trim() || '',
       avatar: value.avatar || '',
       course: value.course || [],
     });

@@ -1,43 +1,49 @@
-import { inject, Injectable, Injector } from '@angular/core';
+import { Injectable } from '@angular/core';
 import {
   IAuthResponse,
+  ICompleteProfilePayload,
   ILoginPayload,
   IProfileUpdatePayload,
   Iregistrationpayload,
+  IRegisterResponse,
+  ITokenResponse,
 } from '../../shared/models/auth.interface';
-import { Observable } from 'rxjs';
+import { map, Observable } from 'rxjs';
 import { HttpClient } from '@angular/common/http';
 import { BASE_BACKEND_URL } from '../../../enviroment/enviroment';
+import { IUserProfile } from '../../shared/models/global.interface';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   constructor(private http: HttpClient) { }
-  register(payload: Iregistrationpayload): Observable<IAuthResponse> {
-    // Implement registration logic here, e.g., call API, handle response, etc.
-    return this.http.post<IAuthResponse>(BASE_BACKEND_URL + '/auth/register', payload);
+  register(payload: Iregistrationpayload): Observable<IRegisterResponse> {
+    return this.http.post<IRegisterResponse>(BASE_BACKEND_URL + '/auth/register', payload);
   }
   login(payload: ILoginPayload): Observable<IAuthResponse> {
-    // Implement login logic here, e.g., call API, handle response, etc.
     return this.http.post<IAuthResponse>(BASE_BACKEND_URL + '/auth/login', payload);
   }
   logout() {
     return this.http.post(BASE_BACKEND_URL + '/auth/logout', {});
   }
 
-  verifyOtp(email: string, otp: string): Observable<IAuthResponse> {
-    return this.http.post<IAuthResponse>(BASE_BACKEND_URL + '/auth/verify-otp', { email, otp });
+  verifyOtp(email: string, otp: string): Observable<ITokenResponse> {
+    return this.http.post<ITokenResponse>(BASE_BACKEND_URL + '/auth/verify-otp', { email, otp });
   }
 
-  refreshToken(): Observable<{ data: { accessToken: string }; message: string }> {
-    return this.http.get<{ data: { accessToken: string }; message: string }>(
+  resendOtp(email: string): Observable<{ message: string }> {
+    return this.http.post<{ message: string }>(BASE_BACKEND_URL + '/auth/resend-otp', { email });
+  }
+
+  refreshToken(): Observable<ITokenResponse> {
+    return this.http.get<ITokenResponse>(
       BASE_BACKEND_URL + '/auth/refresh',
     );
   }
 
-  getProfile(): Observable<{ message: string; data: { userData: any } }> {
-    return this.http.get<{ message: string; data: { userData: any } }>(
+  getProfile(): Observable<IUserProfile> {
+    return this.http.get<{ message: string; data: { userData: IUserProfile } }>(
       BASE_BACKEND_URL + '/api/user/profile',
-    );
+    ).pipe(map(res => res.data.userData));
   }
 
   // Need to change api calling place this
@@ -47,20 +53,20 @@ export class AuthService {
     );
   }
 
-  completeProfile(payload: any): Observable<IAuthResponse> {
-    return this.http.put<IAuthResponse>(BASE_BACKEND_URL + '/api/complete-profile', payload);
+  completeProfile(payload: ICompleteProfilePayload) {
+    return this.http.put(BASE_BACKEND_URL + '/api/complete-profile', payload);
   }
 
   forgotPassword(email: string): Observable<{ message: string }> {
     return this.http.post<{ message: string }>(BASE_BACKEND_URL + '/auth/forgot-password', { email });
   }
 
-  updateProfile(payload: IProfileUpdatePayload): Observable<IAuthResponse> {
-    return this.http.put<IAuthResponse>(BASE_BACKEND_URL + '/api/user/profile', payload);
+  updateProfile(payload: IProfileUpdatePayload) {
+    return this.http.patch<{ message: string }>(BASE_BACKEND_URL + '/api/profile', payload);
   }
 
-  resetPassword(token: string, newPassword: string, confirmNewPassword?: string): Observable<{ message: string }> {
-    return this.http.post<{ message: string }>(`${BASE_BACKEND_URL}/auth/reset-password/${token}`, {
+  resetPassword(token: string, newPassword: string, confirmNewPassword: string): Observable<{ message: string }> {
+    return this.http.post<{ message: string }>(`${BASE_BACKEND_URL}/auth/reset-password/${encodeURIComponent(token)}`, {
       newPassword,
       confirmNewPassword,
     });

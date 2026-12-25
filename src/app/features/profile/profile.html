@@ -8,6 +8,9 @@
   </section>
 
   <form class="profile-form card-base" [formGroup]="form" (ngSubmit)="save()">
+    @if (store.formError()) {
+      <p class="field-error" role="alert">{{ store.formError() }}</p>
+    }
     <div class="form-section">
       <h2>Personal details</h2>
       <label for="userName">Display name</label>

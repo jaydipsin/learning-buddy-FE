@@ -1,156 +1,172 @@
-<div class="attempt-page">
+<div class="attempt-page" [class.large-text]="largeText()">
   <header class="attempt-header">
+    <button type="button" class="btn-secondary square" aria-label="Exit mock test" (click)="exitTest()">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18 9 12l6-6" /></svg>
+    </button>
     <div class="attempt-title">
-      <button type="button" class="back-button" aria-label="Exit mock test" (click)="exitTest()">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18 9 12l6-6" /></svg>
+      <h1 [title]="title()"><span class="full-title">{{ title() }}</span><span class="short-title">Mock test</span></h1>
+      @if (subjects()) {
+        <p class="full-title">{{ subjects() }}</p>
+        <p class="short-title">{{ answeredCount() }} saved</p>
+      }
+    </div>
+    @if (currentQuestion() && !isComplete() && !isLoadingQuestion()) {
+      <div class="timer" [class.warning]="timerWarning()" role="timer" aria-label="Time remaining">
+        <app-study-icon name="clock" />
+        <span class="font-mono">{{ formatTime(remainingSeconds()) }}</span>
+      </div>
+      <button type="button" class="btn-secondary square palette-jump" (click)="showPalette()"
+        aria-label="Jump to question palette" title="Jump to question palette">
+        <app-study-icon name="dashboard" />
       </button>
-      <div>
-        <p class="eyebrow">{{ title() }}</p>
-        <h1>{{ subjects() || 'Timed practice' }}</h1>
-      </div>
-    </div>
-    <div class="header-meta">
-      <div class="timer" [class.timer-warning]="remainingSeconds() <= 600" aria-label="Time remaining">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /><path d="M12 7v5l3 2" /></svg>
-        <span><small>Time left</small><strong class="font-mono">{{ formatTime(remainingSeconds()) }}</strong></span>
-      </div>
-      <span class="question-count font-mono">{{ currentIndex() + 1 }} / {{ paletteQuestions().length }}</span>
-      <span class="live-status"><span class="status-pip"></span>{{ answeredCount() }} saved</span>
-    </div>
+    }
   </header>
+  @if (status() === 'in-progress' && (saving().size || unsavedCount())) {
+    <div class="save-notice lb-cluster" role="status">
+      @if (saving().size) { <span>Saving {{ saving().size }} question(s)…</span> }
+      @if (unsavedCount()) {
+        <span>{{ unsavedCount() }} question(s) need saving.</span>
+        <button class="btn-secondary" [disabled]="!remainingSeconds()" (click)="retryUnsaved()">Retry unsaved</button>
+      }
+    </div>
+  }
 
-  @if (error()) {
+  @if (error() && !currentQuestion()) {
     <p class="attempt-error" role="alert">{{ error() }}</p>
   }
 
   <div class="attempt-layout">
-    <main class="question-column">
-      @if (isComplete()) {
-        <section class="completion-card card-base">
-          <div class="completion-mark">✓</div>
-          <p class="eyebrow">Test complete</p>
-          <h2>Your answers are saved.</h2>
-          <p>{{ answeredCount() }} of {{ paletteQuestions().length }} questions submitted in this attempt.</p>
-          <button type="button" class="btn-primary" (click)="exitTest()">Back to mock tests</button>
-        </section>
-      } @else if (isLoadingQuestion()) {
-        <section class="question-card loading-card card-base" aria-live="polite">
-          <div class="loading-bar loading-short"></div>
-          <div class="loading-bar loading-long"></div>
-          <div class="loading-workspace"></div>
-          <div class="loading-options">
-            <div class="loading-bar"></div>
-            <div class="loading-bar"></div>
-            <div class="loading-bar"></div>
-            <div class="loading-bar"></div>
+    @if (isComplete()) {
+      <section class="card-base card-padded lb-stack">
+        <h2 #questionHeading tabindex="-1" class="lb-section-title">{{ status() === 'abandoned' ? 'Test discarded' : 'Test complete' }}</h2>
+        @if (status() !== 'abandoned') {
+          <button type="button" class="btn-primary" (click)="reviewTest()">View result and answers</button>
+        }
+        <button type="button" class="btn-secondary" (click)="exitTest()">Back to mock tests</button>
+      </section>
+    } @else if (isLoadingQuestion()) {
+      <section class="card-base card-padded lb-stack" role="status">
+        <p>Loading questions…</p>
+        <app-skeleton-loader [count]="2" />
+        <app-skeleton-loader [count]="4" height="var(--control-height)" />
+      </section>
+    } @else if (readyDetails(); as details) {
+      <section class="card-base card-padded lb-stack">
+        <h2 class="lb-section-title">Your test is ready</h2>
+        <p>{{ details.questionCount }} questions · {{ formatTime(details.durationSeconds) }} · {{ details.maximumMarks }} marks</p>
+        @if (details.correctMarks != null && details.negativeMarks != null) {
+          <p>Correct +{{ details.correctMarks }} · Incorrect −{{ details.negativeMarks < 0 ? -details.negativeMarks : details.negativeMarks }}</p>
+        }
+        <ul class="instructions">
+          <li>Start when you are ready. The timer cannot be paused.</li>
+          <li>Move freely between questions, change your answers and mark questions for review.</li>
+          <li>Answers save automatically. At the deadline only saved answers count.</li>
+        </ul>
+        <button class="btn-primary" [disabled]="isSubmitting()" (click)="startAttempt()">{{ isSubmitting() ? 'Please wait…' : 'Start test' }}</button>
+        <button class="btn-secondary" [disabled]="isSubmitting() || isConfirmingEnd()" (click)="requestFinish()">Discard test</button>
+      </section>
+    } @else if (currentQuestion(); as question) {
+      @let saved = submitted().has(question.id);
+      @let chosen = answers()[question.id];
+      @let markedForReview = marked().has(question.id);
+      @let blocked = isSubmitting() || !remainingSeconds() || questionHasImageError(question);
+      <section class="question-card card-base" aria-labelledby="question-title">
+        <div class="question-topline">
+          <div>
+            <h2 #questionHeading tabindex="-1" id="question-title">
+              Question {{ currentIndex() + 1 }} <span>of {{ loadedQuestions().length }}</span>
+            </h2>
+            <p class="subject">{{ question.subject }}</p>
           </div>
-          <p>Loading question {{ currentIndex() + 1 }}…</p>
-        </section>
-      } @else if (currentQuestion(); as question) {
-        <section class="question-card card-base">
-          <div class="question-topline">
-            <div class="question-label">
-              <span class="question-number font-mono">Q{{ currentIndex() + 1 }}</span>
-              <span class="subject-label">{{ question.subject }}</span>
-            </div>
-            <button type="button" class="review-button" [class.reviewing]="marked().has(question.id)" (click)="toggleMark()">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-2.9-5.6 2.9 1.1-6.2L3 9.6l6.2-.9L12 3Z" /></svg>
-              {{ marked().has(question.id) ? 'Marked for review' : 'Mark for review' }}
+          <div class="reading-tools">
+            <button type="button" class="btn-secondary square" [attr.aria-pressed]="largeText()"
+              aria-label="Larger text" title="Larger text" (click)="largeText.set(!largeText())">
+              Aa
+            </button>
+            <button type="button" class="btn-secondary review-button" [attr.aria-pressed]="markedForReview"
+              aria-label="Mark for review" [title]="markedForReview ? 'Remove review mark' : 'Mark for review'"
+              [disabled]="isSubmitting() || !remainingSeconds()" (click)="toggleMark()">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17l-6-4-6 4Z" /></svg>
+              <span>{{ markedForReview ? 'Marked for review' : 'Mark for review' }}</span>
             </button>
           </div>
+        </div>
 
-          <div class="question-copy">
-            @if (question.passageText && !question.prompt.includes(question.passageText)) {
-              <p class="question-passage">{{ question.passageText }}</p>
+        <div class="question-copy">
+          @if (question.passageText && !question.prompt.includes(question.passageText)) {
+            <p class="question-passage"><app-study-text [text]="question.passageText" /></p>
+          }
+          <app-question-prompt [prompt]="question.prompt" />
+          @for (diagram of diagramsFor(question); track diagram.ref) {
+            <app-attempt-diagram [attemptId]="attemptId" [ref]="diagram.ref"
+              [description]="diagram.description || 'Figure for question ' + (currentIndex() + 1)"
+              (availabilityChange)="setDiagramAvailability(diagram.ref, $event)" />
+          }
+        </div>
+
+        <app-answer-options [questionId]="question.id" [options]="question.options"
+          [chosen]="chosen" [blocked]="blocked" (choose)="selectAnswer($event)" />
+        <button type="button" class="btn-ghost" [disabled]="!chosen || isSubmitting() || !remainingSeconds()" (click)="clearAnswer()">Clear answer</button>
+
+        @if (error()) { <p class="attempt-error" role="alert">{{ error() }}</p> }
+        <div class="question-actions">
+          <button type="button" class="btn-secondary" [disabled]="!currentIndex() || isSubmitting()"
+            (click)="previousQuestion()">Previous</button>
+          <div class="action-status" role="status">
+            @if (saving().has(question.id)) { Saving… }
+            @else if (saveErrors()[question.id]) {
+              {{ saveErrors()[question.id] }}
+              <button class="btn-secondary" [disabled]="!remainingSeconds()" (click)="queueSave(question.id)">Retry save</button>
             }
-            <h2>{{ question.prompt }}</h2>
-            @for (diagram of diagramsFor(question); track diagram.ref) {
-              <figure class="question-figure">
-                @if (failedImages().has(diagram.ref) || !diagramUrl(diagram.ref)) {
-                  <p class="image-error" role="alert">The question image could not be loaded. Please refresh before answering.</p>
-                } @else {
-                  <a [href]="diagramUrl(diagram.ref)" target="_blank" rel="noopener noreferrer" aria-label="Open question image at full size">
-                    <img [src]="diagramUrl(diagram.ref)" [alt]="diagram.description || 'Figure for question ' + (currentIndex() + 1)" loading="lazy" (error)="onDiagramError(diagram.ref)" />
-                  </a>
-                  <figcaption>Open image at full size</figcaption>
-                }
-              </figure>
-            }
+            @else if (saved || markedForReview) { Saved }
+            @else { Unanswered }
           </div>
+          @if (isLastQuestion()) {
+            <button type="button" class="btn-primary" [disabled]="isSubmitting() || isConfirmingEnd()"
+              (click)="requestFinish()">Finish test</button>
+          } @else {
+            <button type="button" class="btn-primary" [disabled]="isSubmitting()" (click)="goToQuestion(currentIndex() + 1)">Next</button>
+          }
+        </div>
+      </section>
 
-          <div class="options" role="radiogroup" aria-label="Answer options">
-            @for (option of question.options; track option.label) {
-              <button
-                type="button"
-                class="option"
-                [class.selected]="answers()[question.id] === option.label"
-                [class.locked]="submitted().has(question.id)"
-                [disabled]="submitted().has(question.id) || isSubmitting() || remainingSeconds() === 0 || questionHasImageError(question)"
-                role="radio"
-                [attr.aria-checked]="answers()[question.id] === option.label"
-                (click)="selectAnswer(option.label)">
-                <span class="option-letter">{{ option.label }}</span>
-                <span class="option-text">{{ option.text }}</span>
-                @if (answers()[question.id] === option.label) {
-                  <span class="selected-check">✓</span>
-                }
-              </button>
+      <aside class="attempt-rail" aria-label="Test progress">
+        <section class="card-base card-padded lb-stack">
+          <app-progress-bar [value]="progressPercent()" [label]="answeredCount() + ' of ' + loadedQuestions().length + ' saved'" />
+          @if (timerWarning()) {
+            <p role="status">{{ timerWarningThreshold() === 300 ? 'Five minutes or less remaining.' : 'One minute or less remaining.' }}</p>
+          }
+          @for (q of loadedQuestions(); track q.id; let i = $index) {
+            @if (saveErrors()[q.id]) {
+              <button class="btn-secondary" (click)="goToQuestion(i)">Question {{ i + 1 }} needs saving</button>
             }
-          </div>
-
-          <div class="question-actions">
-            <button type="button" class="btn-secondary" [disabled]="currentIndex() === 0" (click)="previousQuestion()">Previous</button>
-            <div class="action-status" aria-live="polite">
-              @if (feedback() === 'saved') { Answer saved }
-              @if (feedback() === 'marked') { Saved for review }
-              @if (!answers()[question.id] && feedback() === 'idle') { Choose an answer to continue }
-            </div>
-            <button type="button" class="btn-primary" [disabled]="!answers()[question.id] || isSubmitting() || remainingSeconds() === 0 || questionHasImageError(question)" (click)="submitAndContinue()">
-              @if (isSubmitting()) { Saving... } @else if (currentIndex() === loadedQuestions().length - 1) { Save &amp; finish } @else { Save &amp; next }
-              @if (!isSubmitting()) {
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" /></svg>
+          }
+          @if (!remainingSeconds()) {
+            <p role="status">Time is up. Finishing your test.</p>
+            <button class="btn-secondary" [disabled]="isSubmitting()" (click)="finishAttempt(true)">Retry submission</button>
+          }
+          <button type="button" class="btn-secondary" [disabled]="isSubmitting() || isConfirmingEnd()"
+            (click)="requestFinish()">Finish test</button>
+        </section>
+        @if (subjectGroups().length > 1) {
+          <div class="form-field">
+            <label class="form-label" for="subject-nav">Jump to subject</label>
+            <select id="subject-nav" class="form-control" [value]="question.subject" (change)="goToQuestion(+$any($event.target).selectedOptions[0].dataset.index)">
+              @for (group of subjectGroups(); track group.subject) {
+                <option [value]="group.subject" [attr.data-index]="group.index">{{ group.subject }}</option>
               }
-            </button>
+            </select>
           </div>
-        </section>
-      }
-    </main>
-
-    <aside class="attempt-rail" aria-label="Test progress">
-      <section class="progress-panel card-base">
-        <div class="panel-heading">
-          <div>
-            <p class="eyebrow">Attempt progress</p>
-            <h2>{{ answeredCount() }} answered</h2>
-          </div>
-          <span class="progress-value font-mono">{{ progressPercent() }}%</span>
-        </div>
-        <div class="progress-track"><span [style.width.%]="progressPercent()"></span></div>
-        <p class="progress-note">One question at a time. Your answer is saved before you move on.</p>
-      </section>
-
-      <section class="palette-panel card-base">
-        <div class="palette-panel-heading">
-          <div>
-            <p class="eyebrow">Question palette</p>
-            <h2>Jump to a question</h2>
-          </div>
-          <span class="palette-total font-mono">{{ paletteQuestions().length }}</span>
-        </div>
+        }
         <app-question-nav-palette
-          [questions]="paletteQuestions()"
-          [currentIndex]="currentIndex()"
-          [showLegend]="true"
-          (selectQuestion)="goToQuestion($event)">
-        </app-question-nav-palette>
+          [questions]="paletteQuestions()" [currentIndex]="currentIndex()"
+          [showLegend]="true" (selectQuestion)="goToQuestion($event)" />
+      </aside>
+    } @else {
+      <section class="card-base card-padded lb-stack">
+        @if (!error()) { <p>No questions are available for this test.</p> }
+        <button type="button" class="btn-primary" (click)="loadAttempt()">Retry loading</button>
       </section>
-
-      @if (loadedQuestions().length && !isComplete()) {
-        <section class="finish-panel card-base">
-          <p>Only saved answers count. Unanswered questions will be skipped.</p>
-          <button type="button" class="btn-secondary" [disabled]="isSubmitting()" (click)="finishAttempt()">Finish test</button>
-        </section>
-      }
-    </aside>
+    }
   </div>
 </div>

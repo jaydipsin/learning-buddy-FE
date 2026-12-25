@@ -3,21 +3,35 @@ import { IStateData } from '../../shared/models/global.interface';
 
 @Injectable({ providedIn: 'root' })
 export class LocalStorageService {
-  constructor() { }
-
   private storageKey = 'learningBuddyUserData';
+  private pendingEmailKey = 'learningBuddyPendingEmail';
 
-  getStorageKey(): string {
-    return this.storageKey;
-  }
-
-  saveUserData(appData: Partial<IStateData>): void {
-    localStorage.setItem(this.storageKey, JSON.stringify({ ...this.getUserData() || {}, ...appData }));
-  }
-
-  getUserData(): IStateData | null {
+  getPendingEmail(): string {
+    // Remove legacy access tokens and cached authenticated profiles on upgrade.
+    const legacy = this.getUserData();
+    this.clearUserData();
     try {
-      const userData = localStorage.getItem(this.storageKey);
+      const email = window.sessionStorage.getItem(this.pendingEmailKey)
+        || (!legacy?.accessToken && legacy?.userData?.email ? legacy.userData.email : '');
+      if (email) this.savePendingEmail(email);
+      return email;
+    } catch {
+      return '';
+    }
+  }
+
+  savePendingEmail(email: string): void {
+    try {
+      if (email) window.sessionStorage.setItem(this.pendingEmailKey, email);
+      else window.sessionStorage.removeItem(this.pendingEmailKey);
+    } catch {
+      // Verification still works in memory if storage is unavailable.
+    }
+  }
+
+  private getUserData(): IStateData | null {
+    try {
+      const userData = window.localStorage.getItem(this.storageKey);
       if (!userData || userData === 'undefined' || userData === 'null') return null;
       return JSON.parse(userData);
     } catch (e) {
@@ -26,14 +40,11 @@ export class LocalStorageService {
   }
 
   clearUserData(): void {
-    localStorage.removeItem(this.storageKey);
-  }
-
-  saveThemePreference(themePreference: 'light' | 'dark'): void {
-    const userData = this.getUserData();
-    if (userData) {
-      userData.themePreference = themePreference;
-      this.saveUserData(userData);
+    try {
+      window.localStorage.removeItem(this.storageKey);
+    } catch {
+      // In-memory session clearing does not depend on browser storage.
     }
   }
+
 }
