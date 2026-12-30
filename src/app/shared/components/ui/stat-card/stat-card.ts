@@ -19,6 +19,7 @@ export interface StatCardBadge {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class StatCardComponent {
+  @Input() summary = false;
   @Input() icon?: StudyIconName;
   @Input({ required: true }) label!: string;
   @Input({ required: true }) value!: string | number;

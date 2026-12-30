@@ -6,7 +6,7 @@ import { ToastrService } from 'ngx-toastr';
 import { AuthService } from '../../../core/services/auth.service';
 import { LocalStorageService } from '../../../core/services/local-storage.service';
 import { ICompleteProfilePayload, ILoginPayload, IProfileUpdatePayload, Iregistrationpayload } from '../../../shared/models/auth.interface';
-import { IUserProfile, Role } from '../../../shared/models/global.interface';
+import { IUserProfile, Role, StudyStreak } from '../../../shared/models/global.interface';
 
 interface AuthState {
   accessToken: string | null;
@@ -127,6 +127,10 @@ export const authStore = signalStore(
 
     return {
       initializePendingEmail: () => patchState(store, { pendingEmail: storage.getPendingEmail() }),
+      applyStudyStreak(progress: StudyStreak) {
+        const user = store.userData();
+        if (user) patchState(store, { userData: { ...user, streak: progress.days, studyStreak: progress } });
+      },
       clearFormError: () => patchState(store, { formError: '' }),
       clearUserData: clearSession,
       refreshAccessToken,

@@ -1,5 +1,5 @@
 <!-- Main Application Layout Shell -->
-<div class="app-layout-shell">
+<div class="app-layout-shell" [class.with-navigation]="!focusedAttempt()">
   <!-- Fixed/Sticky Desktop Header -->
   @if (!focusedAttempt()) { <app-header></app-header> }
 
@@ -32,7 +32,7 @@
       </div>
     </aside>
   }
-
-  <!-- Mobile Edge-Docked Bottom Nav -->
-  @if (!focusedAttempt()) { <app-bottom-nav></app-bottom-nav> }
 </div>
+@if (canCelebrate() && streak.mobile() && streak.event(); as event) {
+  <app-streak-celebration [event]="event" (dismiss)="streak.acknowledge()" />
+}

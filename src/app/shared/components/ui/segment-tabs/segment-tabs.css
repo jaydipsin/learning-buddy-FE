@@ -14,7 +14,7 @@
 .full-width .segment-tab-item { flex: 1; }
 .segment-size-sm .segment-tab-item { padding-inline: var(--space-3); font-size: var(--text-caption); }
 .segment-tab-item:hover:not(:disabled):not(.active) { color: var(--color-text-main); }
-.segment-tab-item.active { color: var(--color-primary); background: var(--color-surface-elevated); box-shadow: var(--shadow-subtle); }
+.segment-tab-item.active { color: var(--color-on-primary); background: var(--color-primary); box-shadow: var(--shadow-subtle); }
 .segment-tab-item:active:not(:disabled) { transform: translateY(var(--pressed-offset)); }
 .segment-tab-item:is(.disabled, :disabled) { opacity: var(--disabled-opacity); cursor: not-allowed; }
 .segment-tab-icon { font-size: var(--text-input); line-height: 1; }

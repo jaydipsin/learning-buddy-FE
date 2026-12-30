@@ -23,16 +23,7 @@
           <p class="field-error" role="alert">{{ store.formError() }}</p>
         }
         @if (currentStep() === 1) {
-          <div class="auth-field">
-            <label class="auth-label">Choose an avatar</label>
-            <div class="avatar-grid">
-              @for (avatar of ['🦊', '🦁', '🐼', '🐨', '🦄', '🤖', '🧑‍🚀', '👾']; track avatar) {
-                <button class="avatar-option" [class.selected]="selectedAvatar() === avatar" (click)="selectAvatar(avatar)" type="button">
-                  {{ avatar }}
-                </button>
-              }
-            </div>
-          </div>
+          <app-mood-picker [(value)]="selectedAvatar" />
           <div class="auth-field">
             <label class="auth-label">Your name</label>
             <input class="auth-input" formControlName="userName" type="text" placeholder="Your name" />

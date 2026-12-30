@@ -7,6 +7,7 @@ import { Subject, catchError, combineLatest, map, of, startWith, switchMap } fro
 import { BASE_BACKEND_URL } from '../../../enviroment/enviroment';
 import { HistoricalComparison, comparisonRange } from '../dashboard/interface';
 import { TimeFormatPipe } from '../../shared/pipes';
+import { StudyIcon } from '../../shared/components/ui';
 import { QuestionPrompt } from './question-prompt';
 import { StudyText } from './study-text';
 import { AttemptDiagram } from './attempt-diagram';
@@ -25,19 +26,9 @@ interface ReviewResult {
 type ReviewState = { loading: true } | { error: string } | { data: ReviewResult };
 
 @Component({
-  imports: [RouterLink, QuestionPrompt, StudyText, DatePipe, TimeFormatPipe, AttemptDiagram],
+  imports: [RouterLink, QuestionPrompt, StudyText, DatePipe, TimeFormatPipe, AttemptDiagram, StudyIcon],
   templateUrl: './attempt-review.html',
-  styles: [`
-    :host { display: block; }
-    main { max-width: var(--content-reading); margin-inline: auto; padding: var(--space-4); }
-    nav, .summary { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
-    h1 { font-size: var(--text-title); } h2 { font-size: var(--text-section); }
-    img { display: block; max-width: 100%; height: auto; }
-    ul { list-style: none; padding: 0; display: grid; gap: var(--space-2); }
-    li { display: grid; gap: var(--space-1); border: 1px solid var(--color-border); padding: var(--space-3); border-radius: var(--radius-sm); }
-    li.key { border-color: var(--color-success); } small { color: var(--color-text-muted); }
-    button[aria-pressed=true] { background: var(--color-primary-light); color: var(--color-primary-text); }
-  `],
+  styleUrl: './attempt-review.css',
 })
 export class AttemptReview {
   private readonly http = inject(HttpClient);

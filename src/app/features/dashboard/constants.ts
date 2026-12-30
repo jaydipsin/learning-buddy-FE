@@ -4,6 +4,7 @@ export const initialDashboardState: IDashboardInitialState = {
     isLoading: false,
     loadFailed: false,
     userName: "",
+    blitz: null,
     airRank: null,
     lastMockTestDetails: null,
     recommendations: {

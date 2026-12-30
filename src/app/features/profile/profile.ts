@@ -1,12 +1,13 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { MoodPicker, avatarSource } from '../../shared/components/ui';
 import { authStore } from '../auth/store/auth.store';
 
 @Component({
   selector: 'app-profile',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [CommonModule, ReactiveFormsModule, MoodPicker],
   templateUrl: './profile.html',
   styleUrl: './profile.css',
 })
@@ -23,11 +24,16 @@ export class Profile implements OnInit {
     if (user) {
       this.form.patchValue({
         userName: user.userName || '',
-        avatar: user.avatar || '',
+        avatar: avatarSource(user.avatar),
         course: (user.course || []).map((course: any) => course.id || course._id || course),
       });
     }
     if (this.store.courses().length === 0) this.store.getAllCourses();
+  }
+
+  selectMood(url: string): void {
+    this.form.controls.avatar.setValue(url);
+    this.form.controls.avatar.markAsDirty();
   }
 
   get courses(): any[] {
@@ -60,7 +66,7 @@ export class Profile implements OnInit {
     const value = this.form.getRawValue();
     this.store.updateProfile({
       userName: value.userName?.trim() || '',
-      avatar: value.avatar || '',
+      avatar: value.avatar || undefined,
       course: value.course || [],
     });
   }

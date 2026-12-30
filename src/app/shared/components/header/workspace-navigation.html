@@ -1,0 +1,25 @@
+<ng-template #navItems let-items>
+  @for (item of items; track item.label) {
+    @if (item.path) {
+      <a class="nav-item" [routerLink]="item.path" routerLinkActive="selected" ariaCurrentWhenActive="page"
+         [title]="item.label" [attr.aria-label]="item.label" (click)="navigate.emit()">
+        <app-study-icon [name]="item.icon" /><span>{{ item.label }}</span>
+      </a>
+    } @else {
+      <button type="button" class="nav-item planned" disabled [title]="item.label + ' · Planned'" [attr.aria-label]="item.label + ' · Planned'">
+        <app-study-icon [name]="item.icon" /><span>{{ item.label }}</span><small>Planned</small>
+      </button>
+    }
+  }
+</ng-template>
+<div class="rail-head"><ng-content /></div>
+  <nav aria-label="Primary navigation">
+    <ng-container [ngTemplateOutlet]="navItems" [ngTemplateOutletContext]="{ $implicit: links() }" />
+    @if (showLibrary()) {
+      <div class="group-label"><span>My Library</span></div>
+      <ng-container [ngTemplateOutlet]="navItems" [ngTemplateOutletContext]="{ $implicit: library }" />
+    }
+  </nav>
+  <a class="course" routerLink="/profile" [attr.aria-label]="course() + ' course settings'" (click)="navigate.emit()">
+    <span class="course-mark"><app-study-icon name="crown" /></span><span><strong>{{ course() }}</strong><small>Course settings</small></span><app-study-icon name="right" />
+  </a>

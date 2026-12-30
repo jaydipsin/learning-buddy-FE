@@ -1,0 +1,55 @@
+@let score = result();
+<section class="result-hero" aria-labelledby="outcome">
+  <h2 id="outcome"><app-study-icon name="trophy" />{{ titles[score.outcome] }}</h2>
+  <p>{{ score.reason }}</p>
+  @if (score.opponent; as other) {
+    <div class="duel">
+      <app-blitz-contender [name]="myName()" [avatar]="myAvatar()" label="You" [score]="score.me.correct" [total]="questionCount()" [winner]="score.outcome === 'win'" />
+      <span class="versus">VS</span>
+      <app-blitz-contender [name]="opponent()" [avatar]="opponentAvatar()" label="Opponent" [score]="other.correct" [total]="questionCount()" [winner]="score.outcome === 'loss'" />
+    </div>
+  } @else { <p>{{ score.me.correct }}/{{ questionCount() }} correct. Your review will appear when the battle ends.</p> }
+</section>
+@if (score.opponent; as other) {
+  <div class="review-grid">
+    <section class="card-base card-padded">
+      <h2><app-study-icon name="chart" />Match statistics</h2>
+      <table aria-label="Match statistics">
+        <thead><tr><th scope="col">Measure</th><th scope="col">You</th><th scope="col">{{ opponent() }}</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Questions</th><td colspan="2">{{ questionCount() }}</td></tr>
+          <tr><th scope="row">Correct answers</th><td>{{ score.me.correct }}</td><td>{{ other.correct }}</td></tr>
+          <tr><th scope="row">Attempted</th><td>{{ score.me.attempted }}</td><td>{{ other.attempted }}</td></tr>
+          <tr><th scope="row">Accuracy</th>@for (stats of [score.me, other]; track $index) {
+            <td>{{ 100 * stats.correct / questionCount() | number:'1.0-1' }}%</td> }</tr>
+          <tr><th scope="row">Completion time</th>
+            @for (stats of [score.me, other]; track $index) {
+              <td>{{ stats.status === 'timed-out' ? 'Timed out' : stats.status === 'forfeited' ? 'Forfeited' :
+                stats.completionMs == null ? '—' : ((stats.completionMs / 1000) | number:'1.0-3') + ' s' }}</td>
+            }
+          </tr>
+        </tbody>
+      </table>
+    </section>
+    <section class="review card-base card-padded" aria-labelledby="review">
+      <h2 id="review"><app-study-icon name="papers" />Question review</h2>
+      @for (question of score.review; track $index) {
+        @let answered = question.selectedOption != null;
+        @let correct = answered && question.selectedOption === question.correctOption;
+        <details><summary>
+          <span class="status-icon" [class.correct]="correct" [class.wrong]="answered && !correct">
+            <app-study-icon [name]="correct ? 'check' : answered ? 'close' : 'clock'" />
+          </span>
+          Question {{ $index + 1 }} · {{ !answered ? 'Unanswered' : correct ? 'Correct' : 'Incorrect' }}<app-study-icon name="down" />
+        </summary><div class="answer-review">
+          <app-question-prompt [prompt]="question.prompt" />
+          <ol type="A">@for (option of question.options; track $index) {
+            <li><app-study-text [text]="option" /> @if ($index === question.correctOption) { <strong>Correct answer</strong> }
+              @if ($index === question.selectedOption) { <strong>Your answer</strong> }</li>
+          }</ol>
+          @if (question.explanation) { <p><app-study-text [text]="question.explanation" /></p> }
+        </div></details>
+      } @empty { <p>Question review is unavailable for this match.</p> }
+    </section>
+  </div>
+}

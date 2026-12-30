@@ -1,48 +1,45 @@
-<header class="app-header">
-  <div class="header-row">
-    <a class="brand" routerLink="/student/dashboard">
-      <span class="brand-mark"><app-study-icon name="book" /></span>
-      <span class="brand-name">Learning Buddy</span>
-    </a>
+<ng-template #brand>
+  <a class="workspace-brand" [routerLink]="home()" aria-label="Learning Buddy dashboard" (click)="closeMenus()">
+    <span class="workspace-brand-mark"><app-study-icon name="book" /></span><span class="workspace-brand-name">Learning Buddy</span>
+  </a>
+</ng-template>
+<ng-template #railContent>
+  <app-workspace-navigation [links]="links()" [showLibrary]="!admin()" [course]="course()" (navigate)="closeMenus()">
+    <ng-container [ngTemplateOutlet]="brand" />
+  </app-workspace-navigation>
+</ng-template>
 
-    <nav class="primary-nav" aria-label="Primary navigation">
-      <a class="nav-link" routerLink="/student/dashboard" routerLinkActive="selected"
-         ariaCurrentWhenActive="page"><app-study-icon name="dashboard" />Dashboard</a>
-      <a class="nav-link" routerLink="/student/mock-test" routerLinkActive="selected"
-         ariaCurrentWhenActive="page"><app-study-icon name="papers" />Mock tests</a>
-      <a class="nav-link" routerLink="/student/chat" routerLinkActive="selected"
-         ariaCurrentWhenActive="page"><app-study-icon name="chat" />AI Buddy</a>
-      <button type="button" class="nav-link" (click)="comingSoon('Performance Analytics')">
-        <app-study-icon name="chart" />Analytics
-      </button>
-    </nav>
-
-    <div class="tools">
-      @if (activeCourseName) { <span class="course">{{ activeCourseName }}</span> }
-      <span class="streak" [title]="streak != null ? 'Study Streak: ' + streak + ' days' : 'Study streak unavailable'">
-        <app-study-icon name="flame" />{{ streak != null ? streak + 'd' : store.isLoading() ? '…' : 'No streak data' }}
-      </span>
-      <button type="button" class="icon-button" (click)="toggleTheme()"
-              [title]="isDarkMode ? 'Light Mode' : 'Dark Mode'" [attr.aria-label]="isDarkMode ? 'Light mode' : 'Dark mode'">
-        <app-study-icon [name]="isDarkMode ? 'sun' : 'moon'" />
-      </button>
-      <div class="profile" (keydown.escape)="isProfileMenuOpen = false; accountButton.focus()">
-        <button #accountButton type="button" class="profile-button" aria-label="Account menu"
-                [attr.aria-expanded]="isProfileMenuOpen" (click)="toggleProfileMenu()">
-          <app-avatar [name]="userName" size="sm" [isPremium]="isPremium" />
-          <app-study-icon name="down" />
-        </button>
-        @if (isProfileMenuOpen) {
-          <div class="profile-menu">
-            <strong>{{ userName }}</strong>
-            <a routerLink="/student/dashboard" (click)="isProfileMenuOpen = false">Dashboard</a>
-            <a routerLink="/student/mock-test" (click)="isProfileMenuOpen = false">Mock tests</a>
-            <a routerLink="/student/chat" (click)="isProfileMenuOpen = false">AI Study Buddy</a>
-            <a routerLink="/profile" (click)="isProfileMenuOpen = false">Course settings</a>
-            <button type="button" (click)="signOut()" [disabled]="auth.isLoading()">Sign out</button>
-          </div>
-        }
+<aside class="sidebar"><ng-container [ngTemplateOutlet]="railContent" /></aside>
+<header class="topbar">
+  <div class="compact-brand">
+    <button type="button" class="icon-button" aria-label="Open navigation" (click)="drawer.showModal()"><app-study-icon name="menu" /></button>
+    <ng-container [ngTemplateOutlet]="brand" />
+  </div>
+  <span class="breadcrumb"><app-study-icon name="book" /><app-study-icon name="right" />{{ title() }}</span>
+  <div class="tools">
+    <button class="search-trigger" type="button" aria-label="Search pages" (click)="openSearch()"><app-study-icon name="search" /><span>Search pages…</span><kbd>Ctrl K</kbd></button>
+    <button type="button" class="icon-button planned-tool" disabled title="Notifications · Planned" aria-label="Notifications · Planned"><app-study-icon name="bell" /></button>
+    <details #account class="profile">
+      <summary aria-label="Account menu" title="Account menu"><app-avatar [name]="name()" [imageUrl]="auth.userData()?.avatar" size="md" [isPremium]="auth.userData()?.isPremium || false" /></summary>
+      <div class="profile-menu"><strong>{{ name() }}</strong><a routerLink="/profile" (click)="closeMenus()">Edit profile</a>
+        <button type="button" (click)="toggleTheme(); closeMenus()">{{ isDark() ? 'Light mode' : 'Dark mode' }}</button>
+        <button type="button" (click)="closeMenus(); auth.logOut()" [disabled]="auth.isLoading()">Sign out</button>
       </div>
-    </div>
+    </details>
   </div>
 </header>
+<dialog #drawer aria-label="Workspace navigation" class="drawer" (click)="$event.target === drawer && drawer.close()">
+  <div class="drawer-body">
+    <button class="icon-button dismiss" type="button" aria-label="Close navigation" (click)="drawer.close()"><app-study-icon name="close" /></button>
+    <ng-container [ngTemplateOutlet]="railContent" />
+  </div>
+</dialog>
+<dialog #search class="search-dialog" aria-label="Search pages" (click)="$event.target === search && search.close()">
+  <div class="search-body">
+    <div class="search-field"><app-study-icon name="search" /><input aria-label="Search pages" placeholder="Search pages…" autofocus [value]="query()" (input)="query.set($any($event.target).value)" />
+      <button type="button" class="icon-button" aria-label="Close search" (click)="search.close()"><app-study-icon name="close" /></button>
+    </div>
+    @for (item of results(); track item.path) { <a class="search-result" [routerLink]="item.path" (click)="closeMenus()"><app-study-icon [name]="item.icon" />{{ item.label }}</a> }
+    @empty { <p role="status">No matching pages.</p> }
+  </div>
+</dialog>

@@ -1,0 +1,15 @@
+:host { display: grid; min-width: 0; }
+.history { padding: clamp(16px,1.35vw,22px); }
+header,li,.text-link { display: flex; align-items: center; gap: 8px; }
+header { justify-content: space-between; flex-wrap: wrap; }
+h2 { font: 750 clamp(15px,1.2vw,19px)/1.3 var(--font-heading); letter-spacing: -.04em; margin: 0; }
+.text-link { min-height: 32px; font-size: 12px; font-weight: 650; color: var(--color-primary-text); --icon-size: 14px; }
+a:hover,button:hover { text-decoration: underline; }
+p,small { color: var(--color-text-muted); font-size: 13px; }
+ul { margin: 8px 0 0; padding: 0; list-style: none; }
+li { padding: 12px 0; }
+li + li { border-top: 1px solid var(--color-border-subtle); }
+.file-icon { display: grid; place-items: center; width: 32px; height: 32px; flex: none; border-radius: 10px; color: var(--color-primary-text); background: var(--color-primary-light); --icon-size: 16px; }
+.test-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.test-name :is(strong,a),.history-score { color: var(--color-text-main); font-size: 13px; font-weight: 650; }
+small { display: block; margin-top: 2px; font-size: 11px; }

@@ -1,0 +1,63 @@
+:host { display: grid; min-width: 0; }
+.momentum { display: grid; align-content: stretch; grid-template-rows: 1.04fr 1fr; gap: 16px; }
+section, .streak-card { display: grid; align-content: center; gap: 12px; padding: clamp(16px,1.35vw,22px); }
+.rail-heading { display: flex; align-items: center; gap: 10px; }
+.fire { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 12px; color: #c04d14; background: #fff1e8; }
+h2 { margin: 0; font: 650 13px var(--font-heading); }
+strong { font: 750 26px/1.2 var(--font-heading); letter-spacing: -.05em; }
+.week { display: grid; grid-template-columns: repeat(7,1fr); gap: 4px; }
+.week span { display: grid; justify-items: center; gap: 4px; }
+.week small { color: var(--color-text-muted); font-size: 11px; }
+.week i { display: grid; place-items: center; width: 19px; height: 19px; border-radius: 50%; background: var(--color-bg-alt); --icon-size: 13px; }
+.week .done i { background: var(--color-primary); color: var(--color-on-primary); }
+.last-score { gap: 6px; }
+.last-score p { color: var(--color-text-muted); font-size: 12px; margin: 2px 0 0; overflow-wrap: anywhere; }
+@media (max-width: 768px) {
+  .momentum { grid-template: auto / repeat(2,minmax(0,1fr)); gap: 10px; }
+}
+@media (max-width: 580px) {
+  .momentum { grid-template-columns: minmax(0,1fr) minmax(0,.88fr); }
+  section, .streak-card { padding: 12px; }
+  .rail-heading { gap: 6px; }
+  .fire { width: 28px; height: 28px; --icon-size: 17px; }
+  strong { font-size: 22px; }
+  .week { gap: 1px; }
+  .week small { font-size: 9px; }
+  .week i { width: 15px; height: 15px; --icon-size: 10px; }
+}
+@media (max-width: 359px) { .momentum { grid-template-columns: minmax(0,1fr); } }
+
+.streak-card { position: relative; text-align: left; cursor: pointer; color: var(--color-text-main); gap: 9px; }
+.fire { --icon-fill: #ffb43e; }
+.streak-card:hover { border-color: var(--color-primary-border); }
+.medal,.caption { display: flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 650; --icon-size: 15px; }
+.medal { margin-left: auto; padding: 4px 9px; border-radius: var(--radius-full); color: var(--color-warning); background: var(--color-warning-light); }
+.caption { color: var(--color-primary-text); justify-content: space-between; }
+.caption.complete { color: var(--color-success); }
+.today i { outline: 1px solid var(--color-primary); outline-offset: 2px; }
+.details { margin: auto; width: min(420px,calc(100% - 32px)); padding: 0; color: var(--color-text-main); }
+.details::backdrop { background: rgba(var(--color-backdrop-rgb),.42); }
+.detail-body { display: grid; gap: 16px; padding: 22px; }
+.detail-body h2,.detail-body h3 { font-size: 18px; font-weight: 750; }
+.detail-body button { margin-left: auto; width: 44px; height: 44px; display: grid; place-items: center; }
+.detail-body p { margin: 0; color: var(--color-text-muted); font-size: 14px; }
+.records,.badges { display: flex; gap: 8px; flex-wrap: wrap; }
+.records span { flex: 1; padding: 14px; background: var(--color-bg-subtle); border-radius: 12px; font-size: 13px; }
+.records strong { display: block; margin-top: 4px; }
+.badges span { display: grid; justify-items: center; gap: 4px; padding: 10px; min-width: 58px; background: var(--color-bg-subtle); border-radius: 12px; font-size: 12px; color: var(--color-text-muted); }
+.badges .unlocked { color: var(--color-warning); background: var(--color-warning-light); }
+@media (max-width: 580px) {
+  .medal { padding: 3px 5px; font-size: 11px; --icon-size: 12px; }
+  .caption { font-size: 11px; }
+  .rail-heading { flex-wrap: wrap; }
+  .streak-card h2 { font-size: 12px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .earned .fire { animation: flare .95s ease-out; }
+  .earned strong,.earned .medal,.earned .today i { animation: pop .5s .18s ease-out; }
+  .broken .fire { animation: cool 1s ease-out; }
+  .broken strong { animation: pop .55s ease-out; }
+  @keyframes flare { 30% { transform: translateY(-5px) scale(1.2); box-shadow: 0 0 18px #ffb73e66; } }
+  @keyframes pop { from { transform: translateY(8px); opacity: 0; } 70% { transform: scale(1.08); } }
+  @keyframes cool { from { transform: scale(1.15); } to { filter: grayscale(1); } }
+}

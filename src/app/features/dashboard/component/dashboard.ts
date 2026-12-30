@@ -1,10 +1,9 @@
 import { DatePipe, DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { activeCourseId, availableBenchmark, availableSubject, QuestionInventoryService } from '../../../core/services/question-inventory.service';
 import { ActiveMockTestService } from '../../../core/services/active-mock-test.service';
-import { PlatformDirective } from '../../../shared/directives/platform.directive';
 import {
   ProgressBarComponent,
   ProgressRingComponent,
@@ -17,17 +16,18 @@ import { authStore } from '../../auth/store/auth.store';
 import { ChatComponent } from '../../chat/component/chat.component';
 import { dashboardStore } from '../store/dashboard.store';
 import { comparisonRange } from '../interface';
+import { StudyMomentum } from './study-momentum';
+import { RecentTests } from './recent-tests';
 import { DashboardPracticeCard } from './dashboard-practice-card';
-import { DashboardDesktop, DashboardMobile } from './dashboard-layout';
 import { DashboardMotion } from './dashboard-motion';
 import { ScoreTrend } from './score-trend';
 
 @Component({
   selector: 'app-dashboard',
   providers: [dashboardStore],
-  imports: [DatePipe, DecimalPipe, NgTemplateOutlet, RouterLink, PlatformDirective, ProgressBarComponent,
+  imports: [DatePipe, DecimalPipe, NgTemplateOutlet, RouterLink, ProgressBarComponent,
     ProgressRingComponent, SkeletonLoaderComponent, StatCardComponent, TimeFormatPipe, ChatComponent,
-    DashboardDesktop, DashboardMobile, DashboardPracticeCard, StudyIcon, DashboardMotion, ScoreTrend],
+    DashboardPracticeCard, StudyMomentum, RecentTests, StudyIcon, DashboardMotion, ScoreTrend],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.css',
 })
@@ -38,6 +38,12 @@ export class Dashboard implements OnInit {
   private readonly auth = inject(authStore);
   private readonly questionInventory = inject(QuestionInventoryService);
   private readonly courseId = computed(() => activeCourseId(this.auth.userData()));
+  readonly canPlayBlitz = computed(() => this.auth.userData()?.role?.toLowerCase() === 'student');
+  readonly blitz = computed(() => {
+    const activity = this.store.blitz();
+    return activity?.courseId === this.courseId() ? activity : null;
+  });
+  readonly blitzOutcomes = { win: 'Win', loss: 'Loss', draw: 'Draw', 'no-contest': 'No contest' };
   private readonly inventoryResource = rxResource({
     params: () => this.courseId(),
     stream: ({ params }) => this.questionInventory.getConfiguration(params),
@@ -54,6 +60,12 @@ export class Dashboard implements OnInit {
     return availableSubject(this.inventory(), name)?.name;
   }
   readonly name = computed(() => this.store.userName() || this.auth.userData()?.userName);
+  readonly analyticsPage = !!inject(ActivatedRoute).snapshot.data['analytics'];
+  readonly greeting = this.today.getHours() < 12 ? 'Good morning' : this.today.getHours() < 18 ? 'Good afternoon' : 'Good evening';
+  readonly courseName = computed(() => {
+    const courses = this.auth.userData()?.course ?? [];
+    return (courses.find(c => c.isCurrentlyActive) || courses[0])?.name || '';
+  });
   readonly chatOpen = signal(false);
   readonly chatDraft = signal('');
   readonly statusMessage = computed(() => {

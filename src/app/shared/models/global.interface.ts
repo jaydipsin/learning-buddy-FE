@@ -8,6 +8,16 @@ export interface IAppData {
   userDetails: IUserProfile | null;
 }
 
+export interface StudyStreak {
+  days: number;
+  best: number;
+  today: number;
+  lastDay: number | null;
+  recentStudyDays: number[];
+  brokenDays: number;
+  resetsInMs: number;
+}
+
 export interface IUserProfile {
   id: string;
   email: string;
@@ -25,6 +35,7 @@ export interface IUserProfile {
     }[];
   }[];
   streak: number;
+  studyStreak?: StudyStreak;
   isPremium: boolean;
   isUserVerified: boolean;
 }

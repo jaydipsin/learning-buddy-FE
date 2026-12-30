@@ -55,14 +55,15 @@ describe('Dashboard widgets', () => {
     const root: HTMLElement = fixture.nativeElement;
     const labels = Array.from(root.querySelectorAll('.stat-card-label, h2'), el => el.textContent?.trim());
     expect(labels).toEqual(expect.arrayContaining([
-      'Score', 'Percentile', 'All India rank', 'Time spent', 'Your next mock test',
+      'Score', 'Percentile', 'All India rank', 'Time spent', 'Practice. Compete. Improve.',
       'Latest result', 'Recent mock tests', 'Subject mastery', 'Your strengths',
       'Topics to revisit', 'What to do next', 'AI study mentor',
     ]));
-    expect(root.querySelectorAll('.stat-card-footer')).toHaveLength(4);
-    for (const panel of root.querySelectorAll('.panel')) {
-      expect(panel.querySelector('p')?.textContent?.trim()).toBeTruthy();
-    }
+    expect(root.querySelectorAll('.quick-stats .stat-card-footer')).toHaveLength(3);
+    expect(root.querySelectorAll('.metrics .stat-card-footer')).toHaveLength(4);
+    expect(root.textContent).toContain('Complete a mock test to see your score.');
+    expect(root.textContent).toContain('Finish two mock tests of the same type');
+    expect(root.querySelector('.last-score > strong')?.textContent?.trim()).toBe('—');
   });
 
   it('reflects the shared prepared attempt and removes it once finalized', () => {
@@ -72,7 +73,7 @@ describe('Dashboard widgets', () => {
     expect(fixture.nativeElement.textContent).toContain('Your test is ready');
     activeAttempt.set(null);
     fixture.detectChanges();
-    expect(fixture.nativeElement.textContent).toContain('Your next mock test');
+    expect(fixture.nativeElement.textContent).toContain('Practice. Compete. Improve.');
   });
 
   it('fills only widgets with reported values and preserves a submitted zero score', () => {
@@ -83,7 +84,7 @@ describe('Dashboard widgets', () => {
       recommendations: { nextSteps: ['Review mitosis'] },
     });
     const root: HTMLElement = fixture.nativeElement;
-    expect(Array.from(root.querySelectorAll('.stat-value'), el => el.textContent?.trim()))
+    expect(Array.from(root.querySelectorAll('.metrics .stat-value'), el => el.textContent?.trim()))
       .toEqual(['0%', '—', '—', '—']);
     expect(root.textContent).toContain('Cell division');
     expect(root.textContent).toContain('Review mitosis');

@@ -4,12 +4,13 @@ import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { ActiveMockTestService } from '../../core/services/active-mock-test.service';
 import { HeaderComponent } from '../../shared/components/header/header';
-import { BottomNavComponent } from '../../shared/components/bottom-nav/bottom-nav';
+import { StudyStreakService } from '../../core/services/study-streak.service';
+import { StreakCelebration } from '../../shared/components/streak-celebration/streak-celebration';
 
 @Component({
   selector: 'app-layout',
   standalone: true,
-  imports: [HeaderComponent, BottomNavComponent, RouterOutlet],
+  imports: [HeaderComponent, RouterOutlet, StreakCelebration],
   templateUrl: './layout.html',
   styleUrl: './layout.css',
   host: {
@@ -20,6 +21,7 @@ import { BottomNavComponent } from '../../shared/components/bottom-nav/bottom-na
 export class Layout implements OnInit, OnDestroy {
   private readonly router = inject(Router);
   readonly mockTest = inject(ActiveMockTestService);
+  readonly streak = inject(StudyStreakService);
   readonly endingAttempt = signal(false);
   readonly attemptError = signal('');
 
@@ -27,12 +29,21 @@ export class Layout implements OnInit, OnDestroy {
   private readonly currentUrl = toSignal(this.navigation.pipe(map((event) => event.urlAfterRedirects)), {
     initialValue: this.router.url,
   });
-  readonly focusedAttempt = computed(() => this.currentUrl().split('?')[0] === '/student/mock-test/attempt');
+  readonly focusedAttempt = computed(() => {
+    const path = this.currentUrl().split(/[?#]/)[0];
+    return path === '/student/mock-test/attempt' || path.startsWith('/student/blitz/match/');
+  });
   readonly bannerAttempt = computed(() =>
     this.focusedAttempt()
       ? null
       : this.mockTest.activeAttempt(),
   );
+  readonly canCelebrate = computed(() => {
+    if (!this.focusedAttempt()) return true;
+    const url = this.router.parseUrl(this.currentUrl());
+    return this.currentUrl().startsWith('/student/mock-test/attempt') &&
+      !!this.mockTest.completedAttempt() && this.mockTest.completedAttempt() === url.queryParams['attemptId'];
+  });
 
   readonly timeLeft = computed(() => {
     const seconds = this.mockTest.remainingSeconds();
@@ -57,7 +68,9 @@ export class Layout implements OnInit, OnDestroy {
   }
 
   refreshAttempt(): void {
-    if (!document.hidden) void this.mockTest.refresh();
+    if (document.hidden) return;
+    void this.mockTest.refresh();
+    if (!this.focusedAttempt()) this.streak.refresh();
   }
 
   async endActiveAttempt(): Promise<void> {

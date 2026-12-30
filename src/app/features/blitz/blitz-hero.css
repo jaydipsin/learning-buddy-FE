@@ -1,0 +1,71 @@
+:host {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: clamp(220px, 19vw, 280px);
+  isolation: isolate;
+  padding: 20px 3.5%;
+  --sky: linear-gradient(115deg, var(--hero-bottom), var(--hero-top) 70%, var(--color-primary-light));
+}
+:host::before {
+  content: '';
+  position: absolute;
+  inset: 0 -24px -100px;
+  z-index: -2;
+  background: var(--sky);
+  mask-image: linear-gradient(black 70%,transparent);
+}
+:host(.compact) { min-height: clamp(190px, 16vw, 234px); }
+.copy { width: 45%; }
+.badge-minimal {
+  background: color-mix(in srgb, var(--color-primary) 13%, var(--color-surface));
+  color: var(--color-primary-text);
+  padding: 6px 14px;
+  font-size: 13px;
+  --icon-size: 17px;
+}
+h1 {
+  font: italic 800 clamp(64px, 6.2vw, 96px)/1.08 var(--font-heading);
+  letter-spacing: -.065em;
+  display: flex;
+  align-items: center;
+  margin: 8px 0;
+  gap: 8px;
+  color: var(--color-text-main);
+}
+h1 app-study-icon { color: var(--color-primary); --icon-size: .92em; }
+strong { font: 750 clamp(20px, 1.9vw, 32px)/1.25 var(--font-heading); letter-spacing: -.035em; color: var(--color-primary-text); }
+p { margin: 6px 0 0; font-size: clamp(14px, 1.17vw, 18px); line-height: 1.45; color: var(--color-text-muted); max-width: 45ch; }
+img {
+  position: absolute;
+  z-index: -1;
+  right: 0;
+  bottom: -24px;
+  width: 57%;
+  height: calc(100% + 24px);
+  object-fit: contain;
+  object-position: center bottom;
+  mask-image: linear-gradient(black 78%, transparent);
+}
+@media (max-width: 900px) {
+  :host { min-height: 205px; padding-inline: 2%; }
+  .copy { width: 49%; }
+  :host(.compact) { min-height: 170px; }
+  img { width: 50%; }
+  h1 { font-size: 58px; }
+}
+@media (max-width: 640px) {
+  :host, :host(.compact) { min-height: 0; padding: 16px 0 6px; }
+  :host::before { inset-inline: -18px; }
+  .copy { width: 100%; }
+  .badge-minimal { font-size: 11px; padding: 4px 8px; --icon-size: 14px; }
+  h1 { font-size: 46px; margin: 8px 0 4px; gap: 4px; }
+  strong { display: block; font-size: 18px; max-width: 55%; }
+  p { font-size: 13px; margin-top: 10px; }
+  img { width: 46%; height: 128px; top: 8px; right: -2%; object-fit: cover; object-position: 42% 30%; }
+}
+@media (max-width: 380px) {
+  .badge-minimal { font-size: 10px; }
+  img { height: 110px; top: 14px; }
+  strong { font-size: 16px; }
+}

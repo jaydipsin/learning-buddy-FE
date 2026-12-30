@@ -5,6 +5,7 @@ import { AlertController } from '@ionic/angular/standalone';
 import { firstValueFrom, timeout } from 'rxjs';
 import { BASE_BACKEND_URL } from '../../../enviroment/enviroment';
 import { authStore } from '../../features/auth/store/auth.store';
+import { StudyStreakService } from './study-streak.service';
 
 interface ActiveAttempt {
   attemptId: string;
@@ -23,6 +24,8 @@ export class ActiveMockTestService {
   private readonly router = inject(Router);
   private readonly alerts = inject(AlertController);
   private readonly auth = inject(authStore);
+  private readonly streak = inject(StudyStreakService);
+  readonly completedAttempt = signal<string | null>(null);
   private readonly attemptsUrl = BASE_BACKEND_URL + '/api/test/attempts';
   private readonly snapshot = signal<{ attempt: ActiveAttempt; receivedAt: number } | null>(null);
   private readonly now = signal(Date.now());
@@ -87,6 +90,7 @@ export class ActiveMockTestService {
 
   clear(): void {
     this.requestVersion += 1;
+    this.completedAttempt.set(null);
     this.snapshot.set(null);
   }
 
@@ -127,6 +131,10 @@ export class ActiveMockTestService {
       ).pipe(timeout(10000)),
     );
     if (this.snapshot()?.attempt.attemptId === attemptId) this.clear();
+    if (data.status !== 'abandoned') {
+      this.completedAttempt.set(attemptId);
+      this.streak.refresh();
+    }
     void this.refresh();
     return data.status;
   }

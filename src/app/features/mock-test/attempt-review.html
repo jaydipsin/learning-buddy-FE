@@ -7,14 +7,16 @@
     <button class="btn-secondary" (click)="retry.next()">Try again</button>
   } @else {
     @let result = view.data;
-    <header><small>{{ result.format }} · {{ result.submittedAt | date:'mediumDate' }}</small>
-      <h1>{{ result.title }}</h1></header>
-    <section class="card-base card-padded lb-stack" aria-label="Result">
-      <h2>{{ result.marks }} / {{ result.maximum }} marks</h2>
-      <div class="summary"><span>{{ result.correct }} correct</span><span>{{ result.incorrect }} incorrect</span>
+    <section class="result card-base card-padded lb-stack" aria-label="Result">
+      <header><small>{{ result.format }} · {{ result.submittedAt | date:'mediumDate' }}</small>
+        <h1>{{ result.title }}</h1></header>
+      <h2><app-study-icon name="score" />{{ result.marks }} / {{ result.maximum }} marks</h2>
+      <div class="summary">
+        <span><app-study-icon name="check" />{{ result.correct }} correct</span>
+        <span><app-study-icon name="close" />{{ result.incorrect }} incorrect</span>
         <span>{{ result.unanswered }} unanswered</span>
-        @if (result.accuracy != null) { <span>{{ result.accuracy }}% accuracy</span> }
-        <span>{{ result.timeTaken | timeFormat:'seconds' }}</span></div>
+        @if (result.accuracy != null) { <span><app-study-icon name="target" />{{ result.accuracy }}% accuracy</span> }
+        <span><app-study-icon name="clock" />{{ result.timeTaken | timeFormat:'seconds' }}</span></div>
       @if (result.benchmark; as b) {
         <p>NEET {{ b.year }} · Historical percentile {{ range(b.percentile) }} · Estimated AIR {{ range(b.rank) }}</p>
         @if (!b.rank || !b.percentile) { <p>Published checkpoints cover only part of the score range.</p> }
@@ -22,7 +24,7 @@
       }
     </section>
     @if (result.subjects?.length) {
-      <section class="lb-stack">
+      <section class="subjects card-base card-padded lb-stack">
         <h2>Subject performance</h2>
         <ul>
           @for (subject of result.subjects; track subject.subject) {
@@ -41,8 +43,10 @@
     </nav>
     @if (items()[position()]; as q) {
       <article class="card-base card-padded lb-stack">
-        <h2 aria-live="polite">Question {{ q.number }} · {{ q.subject }}</h2>
-        <small>{{ q.outcome }} · {{ q.marks }} marks</small>
+        <header class="lb-cluster">
+          <h2 aria-live="polite">Question {{ q.number }} · {{ q.subject }}</h2>
+          <small class="badge-minimal" [class.badge-green]="q.outcome === 'correct'" [class.badge-red]="q.outcome === 'incorrect'">{{ q.outcome }} · {{ q.marks }} marks</small>
+        </header>
         @if (q.passageText && !q.prompt.includes(q.passageText)) { <app-question-prompt [prompt]="q.passageText" /> }
         <app-question-prompt [prompt]="q.prompt" />
         @for (diagram of q.diagrams; track $index) {
@@ -53,7 +57,7 @@
         }
         <ul>
           @for (option of q.options; track option.label) {
-            <li [class.key]="q.correctLabels.includes(option.label)">
+            <li [class.key]="q.correctLabels.includes(option.label)" [class.chosen]="q.selected === option.label">
               <span><strong>{{ option.label }}.</strong> <app-study-text [text]="option.text" /></span>
               @if (q.correctLabels.includes(option.label)) { <small>Correct answer</small> }
               @if (q.selected === option.label) { <small>Your answer</small> }

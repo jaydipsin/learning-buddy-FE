@@ -1,0 +1,24 @@
+<section class="card-base history" aria-labelledby="recent-tests-heading">
+  <header>
+    <h2 id="recent-tests-heading">Recent mock tests</h2>
+    @if (tests().length > 3) {
+      <button type="button" class="text-link" [attr.aria-expanded]="expanded()" (click)="expanded.set(!expanded())">{{ expanded() ? 'Show less' : 'View all' }} <app-study-icon [name]="expanded() ? 'down' : 'arrow'" /></button>
+    } @else if (!tests().length && !loading()) { <a class="text-link" routerLink="/student/mock-test">Set up a test <app-study-icon name="arrow" /></a> }
+  </header>
+  @if (loading()) { <app-skeleton-loader variant="text" [count]="2" aria-label="Loading test history" /> }
+  @else if (status() || !tests().length) { <p>{{ status() || 'Your completed mock tests will appear here.' }}</p> }
+  @else {
+    <ul>
+      @for (test of visibleTests(); track test._id) {
+        <li class="test-row"><span class="file-icon"><app-study-icon name="papers" /></span>
+          <div class="test-name">
+            @if (test.reviewAvailable) { <a [routerLink]="['/student/mock-test/result', test._id]">{{ test.mockTestLabel || 'Mock test' }}</a> }
+            @else { <strong>{{ test.mockTestLabel || 'Mock test' }}</strong> }
+            <small>@if (test.mockTestType) { {{ test.mockTestType }} · }{{ test.date ? (test.date | date:'mediumDate') : 'No submission recorded' }}</small>
+          </div>
+          @if (test.date && test.score != null) { <strong class="history-score" [attr.aria-label]="'Score ' + test.score + ' percent'">{{ test.score | number:'1.0-1' }}%</strong> }
+        </li>
+      }
+    </ul>
+  }
+</section>

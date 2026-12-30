@@ -23,8 +23,7 @@
       <input id="email" type="email" [value]="userEmail" disabled />
       <p class="hint">Your email is used for sign-in and cannot be changed here.</p>
 
-      <label for="avatar">Avatar URL <span>(optional)</span></label>
-      <input id="avatar" type="url" formControlName="avatar" placeholder="https://..." />
+      <app-mood-picker [value]="form.controls.avatar.value || ''" (valueChange)="selectMood($event)" />
     </div>
 
     <div class="form-section">
