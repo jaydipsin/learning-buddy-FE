@@ -3,7 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { vi } from 'vitest';
 import { ActiveMockTestService } from '../../core/services/active-mock-test.service';
-import { BottomNavComponent } from '../../shared/components/bottom-nav/bottom-nav';
+import { StudyStreakService } from '../../core/services/study-streak.service';
 import { HeaderComponent } from '../../shared/components/header/header';
 import { Layout } from './layout';
 
@@ -23,6 +23,7 @@ describe('Layout', () => {
   };
   const activeAttempt = signal<typeof attempt | null>(null);
   const mockTest = {
+    completedAttempt: signal<string | null>(null),
     activeAttempt,
     remainingSeconds: signal(3661),
     refresh: vi.fn(async () => {}),
@@ -44,9 +45,10 @@ describe('Layout', () => {
           { path: 'student/mock-test/attempt', component: TestPage },
         ]),
         { provide: ActiveMockTestService, useValue: mockTest },
+        { provide: StudyStreakService, useValue: { refresh: vi.fn(), mobile: signal(false), event: signal(null) } },
       ],
     }).overrideComponent(Layout, {
-      remove: { imports: [HeaderComponent, BottomNavComponent] },
+      remove: { imports: [HeaderComponent] },
       add: { schemas: [NO_ERRORS_SCHEMA] },
     }).compileComponents();
     fixture = TestBed.createComponent(Layout);

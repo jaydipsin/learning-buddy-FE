@@ -1,0 +1,83 @@
+dialog {
+  position: fixed;
+  margin: 0;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  background: radial-gradient(ellipse at 50% 40%, #543173, transparent 64%), var(--streak-bg);
+  color: var(--streak-text);
+  --gold: var(--streak-accent);
+}
+dialog.broken { --gold: #b9afdc; background: radial-gradient(ellipse at 50% 40%, #3e385b, transparent 64%), var(--streak-bg); }
+.scene {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100%;
+  padding: max(64px, env(safe-area-inset-top)) 24px max(28px, env(safe-area-inset-bottom));
+  text-align: center;
+  gap: 14px;
+}
+.close {
+  position: absolute;
+  top: max(16px, env(safe-area-inset-top));
+  right: 16px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--streak-surface);
+  color: var(--streak-text);
+}
+.art { width: min(36vw, 155px); aspect-ratio: 1; display: grid; place-items: center; position: relative; }
+.halo { position: absolute; inset: 0; border: 1px solid #ffdb924d; border-radius: 50%; box-shadow: 0 0 54px #ffc15a33, inset 0 0 24px #ffc15a24; }
+.flame { color: var(--gold); --icon-fill: #ff8a3d; --icon-size: min(22vw, 96px); filter: drop-shadow(0 0 14px #ff923a66); }
+.flame app-study-icon { display: flex; }
+.spark { position: absolute; width: 6px; height: 6px; border-radius: 50%; background: var(--gold); transform: rotate(calc(var(--index) * 45deg)) translateY(-18vw); opacity: .7; }
+.counter {
+  display: grid;
+  overflow: hidden;
+  color: var(--gold);
+  font: 800 clamp(72px, 21vw, 104px)/1.16 var(--font-heading);
+  letter-spacing: -.06em;
+  font-variant-numeric: tabular-nums;
+}
+.counter span { grid-area: 1 / 1; }
+.old { opacity: 0; }
+h2 { font: 800 clamp(24px, 6vw, 34px)/1.2 var(--font-heading); letter-spacing: -.04em; margin: 0; }
+p { margin: 0; max-width: 34ch; font-size: 15px; }
+.badge { display: inline-flex; gap: 8px; align-items: center; border-radius: var(--radius-full); padding: 8px 14px; background: var(--streak-surface); color: var(--gold); font-weight: 700; font-size: 14px; }
+.best { font-size: 13px; color: var(--streak-text-muted); }
+.btn-streak { width: min(100%, 320px); min-height: 52px; margin-top: 14px; }
+.broken .flame, .broken .halo { filter: grayscale(1); opacity: .6; }
+.broken .spark { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .scene { animation: enter .32s ease-out; }
+  .flame { animation: ignite .95s ease-out, flicker 1.2s .95s ease-in-out infinite alternate; }
+  @keyframes flicker { to { transform: scale(1.04,1.09) rotate(3deg); filter: drop-shadow(0 0 24px #ff923aaa); } }
+  .halo { animation: pulse 1.1s ease-out; }
+  .spark { animation: scatter .95s ease-out both; animation-delay: calc(var(--index) * 45ms); }
+  .old { animation: turn-out .48s .16s ease-in both; }
+  .new { animation: turn-in .55s .52s ease-out both; }
+  .badge { animation: award .6s .85s ease-out both; }
+  .broken .flame { animation: fade 1.15s ease-out; }
+  .broken .halo { animation: extinguish 1s ease-out; }
+  .broken .spark { animation: none; }
+  @keyframes enter { from { opacity: 0; } }
+  @keyframes ignite { 0% { transform: scale(.5); opacity: 0; } 70% { transform: scale(1.18); } }
+  @keyframes pulse { from { opacity: 0; transform: scale(.7); } 60% { transform: scale(1.15); } }
+  @keyframes scatter { from { opacity: 0; transform: rotate(calc(var(--index) * 45deg)) translateY(-4vw); } 60% { opacity: 1; } to { opacity: 0; transform: rotate(calc(var(--index) * 45deg)) translateY(-23vw); } }
+  @keyframes turn-out { from { opacity: 1; } to { transform: translateY(-100%); opacity: 0; } }
+  @keyframes turn-in { from { transform: translateY(100%); opacity: 0; } }
+  @keyframes award { from { transform: scale(.75); opacity: 0; } 70% { transform: scale(1.06); } }
+  @keyframes fade { from { opacity: 1; filter: drop-shadow(0 0 16px #ffc15a); } to { transform: scale(.85); } }
+  @keyframes extinguish { from { opacity: 1; } to { transform: scale(.8); } }
+}

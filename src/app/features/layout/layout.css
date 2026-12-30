@@ -1,6 +1,6 @@
 :host {
   display: block;
-  width: 100vw;
+  width: 100%;
   height: 100vh;
   height: 100dvh;
   overflow: hidden;
@@ -21,14 +21,14 @@
   overflow-y: auto;
   overflow-x: hidden;
   -webkit-overflow-scrolling: touch;
-  padding-bottom: calc(var(--space-16) + max(env(safe-area-inset-bottom, 0px), var(--space-4)));
+  padding-bottom: max(env(safe-area-inset-bottom), 24px);
 }
 
 .app-content-container {
   width: 100%;
-  max-width: 1360px;
+  max-width: 1440px;
   margin: 0 auto;
-  padding: 0 12px;
+  padding: 0 16px;
 }
 
 .app-viewport-scroll.with-attempt-banner {
@@ -42,7 +42,7 @@
 .attempt-banner {
   flex: 0 0 auto;
   padding: var(--space-2) var(--space-3);
-  margin-bottom: calc(var(--space-16) + max(env(safe-area-inset-bottom, 0px), var(--space-2)));
+  margin-bottom: env(safe-area-inset-bottom);
 }
 
 .attempt-banner-inner {
@@ -105,7 +105,6 @@
 
 @media (min-width: 768px) {
   .app-viewport-scroll {
-    order: 1;
     padding-bottom: 32px;
   }
   .app-content-container {
@@ -124,8 +123,9 @@
   }
 }
 
-@media (min-width: 1280px) {
-  .app-content-container {
-    padding: 0 32px;
-  }
+@media (min-width: 769px) {
+  .with-navigation { padding-left: var(--shell-width); }
+}
+@media (min-width: 769px) and (max-width:1199px) {
+  .with-navigation { --shell-width: 88px; }
 }

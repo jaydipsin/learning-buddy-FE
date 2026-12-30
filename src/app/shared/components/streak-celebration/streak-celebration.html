@@ -1,0 +1,28 @@
+@let change = event();
+<dialog #dialog class="streak-surface" [class.broken]="change.broken" aria-labelledby="streak-title" (close)="dismiss.emit()">
+  <div class="scene">
+    <button type="button" class="close" aria-label="Close streak update" (click)="dialog.close()"><app-study-icon name="close" /></button>
+    <div class="art" aria-hidden="true">
+      <span class="halo"></span>
+      <span class="flame"><app-study-icon name="flame" /></span>
+      @for (spark of [0, 1, 2, 3, 4, 5, 6, 7]; track spark) {
+        <span class="spark" [style.--index]="spark"></span>
+      }
+    </div>
+    <div class="counter" aria-hidden="true">
+      <span class="old">{{ change.broken ? change.days : change.days - 1 }}</span>
+      <span class="new">{{ change.broken ? 0 : change.days }}</span>
+    </div>
+    <h2 id="streak-title">{{ change.broken ? 'Your streak ended' : change.days === 1 ? 'Your first day' : change.days + ' days in a row' }}</h2>
+    @if (change.broken) {
+      <p class="streak-copy">You studied for {{ change.days }} {{ change.days === 1 ? 'day' : 'days' }} in a row. Finish a test or Blitz match to start again.</p>
+    } @else {
+      <p class="streak-copy">Today’s study day is locked in. Come back tomorrow to keep the flame going.</p>
+      @if (badges.includes(change.days)) {
+        <span class="badge"><app-study-icon name="trophy" />{{ change.days }}-day badge{{ change.days === change.best ? ' earned' : '' }}</span>
+      }
+    }
+    <p class="best">Personal best · {{ change.best }} {{ change.best === 1 ? 'day' : 'days' }}</p>
+    <button type="button" class="btn-streak" (click)="dialog.close()">{{ change.broken ? 'Got it' : 'Continue' }}</button>
+  </div>
+</dialog>
