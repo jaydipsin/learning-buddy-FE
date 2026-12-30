@@ -10,11 +10,22 @@
 @import '@ionic/angular/css/flex-utils.css';
 @import '@ionic/angular/css/display.css';
 @import 'tailwindcss';
-@import '@fontsource-variable/outfit/wght.css';
-@import '@fontsource-variable/dm-sans/wght.css';
 @import '@fontsource-variable/jetbrains-mono/wght.css';
 @import './theme/foundation.css';
 @import './theme/toast.css';
+
+@font-face {
+  font-family: 'Inter';
+  src: url('/fonts/inter/inter-latin-wght-normal.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  src: url('/fonts/plus-jakarta-sans/plus-jakarta-sans-latin-wght-normal.woff2') format('woff2');
+  font-weight: 200 800;
+  font-display: swap;
+}
 
 /* The package's default Latin unicode-range excludes its Greek and math glyphs.
    Only the science text stack uses this face, so other pages don't fetch it. */
@@ -28,11 +39,11 @@
 @layer base {
   :root {
     color-scheme: light;
-    --font-heading: 'Outfit Variable', system-ui, sans-serif;
-    --font-body: 'DM Sans Variable', system-ui, sans-serif;
+    --font-heading: 'Plus Jakarta Sans', system-ui, sans-serif;
+    --font-body: 'Inter', system-ui, sans-serif;
     --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
     --font-math: 'Noto Sans Math', 'Cambria Math', math, sans-serif;
-    --font-study: 'DM Sans Variable', var(--font-math);
+    --font-study: 'Inter', var(--font-math);
     --text-study: clamp(1.0625rem, 1rem + 0.25vw, 1.125rem);
     --text-study-large: clamp(1.25rem, 1.125rem + 0.5vw, 1.375rem);
     --text-script: 0.76em;
@@ -65,7 +76,7 @@
     --focus-width: 2px;
     --focus-offset: 3px;
     --control-height: 48px;
-    --action-radius: 12px;
+    --action-radius: 10px;
     --action-text: 0.875rem;
     --touch-target: 44px;
     --control-padding-inline: 16px;
@@ -93,31 +104,38 @@
     --page-gutter: 16px;
     --section-gap: 24px;
 
+    --color-accent-lime: #a3e635;
+    --color-accent-blue: #bae6fd;
+    --color-lime-surface: #f3fbd9;
+    --color-lime-ink: #34500c;
+    --hero-top: #e8dfff;
+    --hero-bottom: #f8f4ff;
+    --shell-width: 248px;
     --color-bg: #f7f5ff;
     --color-bg-subtle: #f0edfc;
     --color-bg-alt: #e8e2f8;
     --color-surface: #ffffff;
     --color-surface-elevated: #ffffff;
-    --color-text-main: #1f1b3d;
-    --color-text-muted: #625b79;
-    --color-text-subtle: #756d8b;
-    --color-border: #e3ddef;
+    --color-text-main: #0f172a;
+    --color-text-muted: #535971;
+    --color-text-subtle: #64748b;
+    --color-border: #e6e1f0;
     --color-border-subtle: #efebf7;
     --color-border-hover: #9b8bb5;
     --color-control-border: #9286b0;
 
-    --color-primary: #6c5ce7;
-    --color-primary-text: #5947c7;
-    --color-primary-rgb: 108, 92, 231;
-    --color-primary-hover: #5b49d0;
-    --color-primary-pressed: #4b3ab8;
+    --color-primary: #7c3aed;
+    --color-primary-text: #632aba;
+    --color-primary-rgb: 124, 58, 237;
+    --color-primary-hover: #6d28d9;
+    --color-primary-pressed: #5722ac;
     --color-primary-light: #eeebff;
     --color-primary-border: #cfc6ff;
     --color-on-primary: #ffffff;
     --color-on-primary-rgb: 255, 255, 255;
-    --color-selection: #e3dcff;
+    --color-selection: #ddd6fe;
     --color-selection-text: #34246d;
-    --color-focus: #6c5ce7;
+    --color-focus: #7c3aed;
     --color-backdrop-rgb: 31, 27, 61;
 
     --color-success: #157454;
@@ -148,9 +166,9 @@
     --color-blue-100: #eeebff;
     --color-blue-200: #cfc6ff;
     --color-blue-500: #7c6ced;
-    --color-blue-600: #6c5ce7;
-    --color-blue-700: #5b49d0;
-    --color-blue-800: #4b3ab8;
+    --color-blue-600: #7c3aed;
+    --color-blue-700: #6d28d9;
+    --color-blue-800: #5722ac;
     --color-blue-900: #34246d;
 
     /* Celebration is a contained navy surface in either app theme. */
@@ -167,12 +185,12 @@
     --studio-sky: #201b40;
     --dashboard-hero: #40337c;
     --workspace-navy: #202035;
-    --workspace-violet: #6250dc;
+    --workspace-violet: #7c3aed;
     --workspace-lilac: #e5e0ff;
     --workspace-ink: #292146;
     --workspace-line: #47465d;
     --workspace-orbit: #b8a9f0;
-    --workspace-canvas: #f8f8fc;
+    --workspace-canvas: #f6f5ff;
     --workspace-title: clamp(1.85rem, 1.35rem + 1.5vw, 2.65rem);
     --studio-disc: #383058;
     --studio-grid: rgb(196 177 251 / 0.08);
@@ -187,23 +205,23 @@
     --studio-amber: #faae63;
     --studio-copper: #c67949;
 
-    --radius-xs: 6px;
-    --radius-sm: 10px;
-    --radius-md: 16px;
-    --radius-lg: 20px;
-    --radius-xl: 28px;
+    --radius-xs: 4px;
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 16px;
+    --radius-xl: 24px;
     --radius-full: 9999px;
     --ease-smooth: cubic-bezier(0.2, 0, 0, 1);
     --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
-    --duration-fast: 140ms;
+    --duration-fast: 120ms;
     --duration-normal: 220ms;
     --duration-slow: 320ms;
     --shadow-subtle: 0 2px 6px rgb(42 28 80 / 0.04);
-    --shadow-card: 0 4px 16px rgb(42 28 80 / 0.055);
+    --shadow-card: 0 3px 12px rgb(46 31 91 / 0.055), 0 1px 2px rgb(46 31 91 / 0.035);
     --shadow-elevated: 0 8px 24px rgb(42 28 80 / 0.09);
     --shadow-popover: 0 16px 48px rgb(42 28 80 / 0.14);
-    --shadow-action: 0 4px 10px rgb(108 92 231 / 0.16);
-    --shadow-focus: 0 0 0 4px rgb(108 92 231 / 0.14);
+    --shadow-action: 0 4px 10px rgb(124 58 237 / 0.16);
+    --shadow-focus: 0 0 0 4px rgb(124 58 237 / 0.14);
   }
 
   body.dark {
@@ -212,6 +230,11 @@
     --workspace-ink: #f3eeff;
     --workspace-orbit: #857aa1;
     color-scheme: dark;
+    --color-accent-blue: #2c4461;
+    --color-lime-surface: #2c3820;
+    --color-lime-ink: #d9f99d;
+    --hero-top: #3b2958;
+    --hero-bottom: #2b2141;
     --color-bg: #17132a;
     --color-bg-subtle: #211a36;
     --color-bg-alt: #302645;
@@ -714,35 +737,6 @@ ion-content {
   font-weight: 600;
   color: var(--color-text-main);
   text-align: center;
-}
-
-/* ---------- Avatar Selector ---------- */
-.avatar-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 8px;
-}
-
-.avatar-option {
-  aspect-ratio: 1;
-  border-radius: var(--radius-full);
-  border: 2px solid var(--color-border);
-  background-color: var(--color-bg-subtle);
-  font-size: 1.25rem;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: border-color var(--duration-fast) var(--ease-smooth);
-}
-
-.avatar-option:hover {
-  border-color: var(--color-border-hover);
-}
-
-.avatar-option.selected {
-  border-color: var(--color-primary);
-  background-color: var(--color-primary-light);
 }
 
 /* ---------- Commitment Selector ---------- */

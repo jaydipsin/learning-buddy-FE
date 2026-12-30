@@ -22,7 +22,7 @@
   padding: var(--space-4);
   gap: var(--space-2);
   border-radius: var(--radius-md);
-  box-shadow: none;
+  box-shadow: var(--shadow-card);
 }
 .metric-mark {
   display: grid; place-items: center;
@@ -45,3 +45,14 @@
 @media (min-width: 768px) {
   .stat-card:has(.metric-mark) { padding: var(--space-5); }
 }
+
+@media (max-width: 580px) {
+  .stat-card:has(.metric-mark) { padding: 12px 9px; gap: 5px; }
+  .stat-card:has(.metric-mark) .stat-card-header { flex-direction: column-reverse; align-items: start; gap: 7px; }
+  .stat-card:has(.metric-mark) .stat-card-label { font-size: 11px; }
+  .stat-card:has(.metric-mark) .stat-value { font-size: 20px; }
+  .stat-card:has(.metric-mark) .stat-card-footer { font-size: 10px; line-height: 1.4; }
+}
+.stat-card.summary { grid-template-rows: auto auto 1fr; justify-content: stretch; gap: 6px; }
+.stat-card.summary .stat-card-footer { grid-row: 3; align-self: start; font-size: 12px; }
+@media (max-width: 580px) { .stat-card.summary .stat-card-footer { font-size: 11px; } }

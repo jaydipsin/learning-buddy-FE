@@ -1,7 +1,7 @@
-<div class="stat-card card-base">
+<div class="stat-card card-base" [class.summary]="summary">
   <!-- Card Header -->
   <div class="stat-card-header">
-    <span class="stat-card-label">{{ label }}</span>
+    @if (!summary) { <span class="stat-card-label">{{ label }}</span> }
     @if (icon) { <span class="metric-mark" [attr.data-icon]="icon"><app-study-icon [name]="icon" /></span> }
     
     @if (badge) {
@@ -45,8 +45,9 @@
   }
 
   <!-- Footer Stats -->
-  @if (footerLeft || footerRight) {
+  @if (summary || footerLeft || footerRight) {
     <div class="stat-card-footer">
+      @if (summary) { <span>{{ label }}</span> }
       @if (footerLeft) {
         <span>{{ footerLeft }}</span>
       }
