@@ -12,6 +12,15 @@ export interface IDashboardInitialState {
   isLoading: boolean;
   loadFailed: boolean;
   userName: string;
+  blitz: {
+    courseId: string;
+    played: number;
+    wins: number;
+    draws: number;
+    losses: number;
+    accuracy: number | null;
+    recent: { matchId: string; date: string; durationSeconds: number; outcome: 'win' | 'loss' | 'draw' | 'no-contest' }[];
+  } | null;
   airRank: number | null;
   lastMockTestDetails: ILastMockTestDetails | null;
   comparison: (HistoricalComparison & { attemptId: string; date: string; title: string; marks: number }) | null;

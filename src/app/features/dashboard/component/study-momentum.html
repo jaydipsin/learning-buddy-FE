@@ -1,0 +1,42 @@
+<aside class="momentum" aria-label="Study progress">
+  @let current = progress();
+  <button type="button" class="card-base streak-card" [class.earned]="change() && !change()?.broken"
+          [class.broken]="change()?.broken" (click)="details.showModal()" aria-haspopup="dialog">
+    <div class="rail-heading">
+      <span class="mark fire"><app-study-icon name="flame" /></span>
+      <div><h2>Study streak</h2><strong>{{ current ? current.days + (current.days === 1 ? ' day' : ' days') : '—' }}</strong></div>
+      @if (badge()) { <span class="medal" [title]="badge() + '-day badge'"><app-study-icon name="trophy" />{{ badge() }}</span> }
+    </div>
+    <div class="week" aria-label="Last seven study days">
+      @for (day of streakWeek(); track day.day) {
+        <span [class.done]="day.active" [class.today]="day.today" [attr.aria-label]="day.label + (day.active ? ' complete' : ' incomplete')">
+          <small>{{ day.label }}</small><i>@if (day.active) { <app-study-icon name="check" /> }</i>
+        </span>
+      }
+    </div>
+    <span class="caption" [class.complete]="earnedToday()">{{ caption() }} <app-study-icon name="right" /></span>
+  </button>
+  <dialog #details class="card-base details" aria-labelledby="streak-info" (click)="$event.target === details && details.close()">
+    <div class="detail-body">
+      <header class="rail-heading"><h2 id="streak-info">Study streak</h2>
+        <button type="button" aria-label="Close streak details" (click)="details.close()"><app-study-icon name="close" /></button>
+      </header>
+      <p>Finish a Blitz match or submit a mock test with at least one answer to earn a day. Each day resets at midnight IST.</p>
+      @if (current) {
+        <div class="records"><span>Current <strong>{{ current.days }}</strong></span><span>Personal best <strong>{{ current.best }}</strong></span></div>
+        <h3>Streak badges</h3>
+        <div class="badges">
+          @for (days of badges; track days) {
+            <span [class.unlocked]="current.best >= days" [attr.aria-label]="days + ' days, ' + (current.best >= days ? 'earned' : 'locked')">
+              <app-study-icon [name]="current.best >= days ? 'trophy' : 'medal'" />{{ days }}d
+            </span>
+          }
+        </div>
+      }
+    </div>
+  </dialog>
+  <section class="card-base last-score"><h2>Latest mock score</h2><strong>{{ score() != null ? (score() | number:'1.0-1') + '%' : '—' }}</strong>
+    <app-progress-bar [value]="score() ?? 0" [showHeader]="false" [height]="8" />
+    <p>{{ status() || testTitle() || 'Complete a mock test to see your score.' }}</p>
+  </section>
+</aside>

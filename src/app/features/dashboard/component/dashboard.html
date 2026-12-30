@@ -1,16 +1,7 @@
 <div class="dashboard">
-  <header class="greeting">
-    <h1>{{ name() ? 'Welcome back, ' + name() : 'Your dashboard' }}</h1>
-    <span class="today"><app-study-icon name="calendar" />{{ today | date:'EEE, d MMMM' }}</span>
-  </header>
-
   @if (store.loadFailed()) {
-    <div class="load-error" role="alert">
-      <p>Your dashboard couldn’t load. Try again to see your activity.</p>
-      <button class="btn-secondary" (click)="store.getDashboardData()">Try again</button>
-    </div>
+    <div class="load-error" role="alert"><p>Your dashboard couldn’t load.</p><button class="btn-secondary" (click)="store.getDashboardData()">Try again</button></div>
   }
-
   <ng-template #feedback let-message>
     @if (store.isLoading()) {
       <app-skeleton-loader aria-label="Loading" variant="text" [count]="1" />
@@ -18,11 +9,6 @@
       <p>{{ statusMessage() || message }}</p>
     }
   </ng-template>
-
-  <ng-template #practice>
-    <app-dashboard-practice-card [active]="activeMockTest.activeAttempt()" />
-  </ng-template>
-
   <ng-template #metrics>
     @let test = result();
     @let score = test?.score;
@@ -63,9 +49,8 @@
       </div>
     }
   </ng-template>
-
   <ng-template #progress>
-    <section class="panel progress">
+    <section class="card-base panel progress">
       <h2>Latest result</h2>
       @if (statusMessage()) {
         <ng-container [ngTemplateOutlet]="feedback" />
@@ -94,7 +79,6 @@
         @if (test.details?.reviewAvailable) {
           <a class="text-link" [routerLink]="['/student/mock-test/result', test.details?.attemptId]">Review this test</a>
         }
-        <app-score-trend [attempts]="trend()" />
       } @else {
         <div class="guide">
           <span class="result-icon"><app-study-icon name="score" /></span>
@@ -103,45 +87,8 @@
       }
     </section>
   </ng-template>
-
-  <ng-template #history>
-    <section class="panel history">
-      <div class="history-heading">
-        <h2>Recent mock tests</h2>
-        <a class="text-link" routerLink="/student/mock-test">Set up a test</a>
-      </div>
-      @if (statusMessage() || !store.recentMockTests().length) {
-        <ng-container [ngTemplateOutlet]="feedback"
-          [ngTemplateOutletContext]="{ $implicit: 'A fresh page! Your first attempt will go here.' }" />
-      } @else {
-          <ul>
-            @for (test of store.recentMockTests(); track test._id) {
-              <li class="test-row">
-                <span class="file-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 3h8l4 4v14H6z M14 3v5h4 M9 12h6m-6 4h4"/></svg></span>
-                <div class="test-name">@if (test.reviewAvailable) {
-                    <a class="text-link" [routerLink]="['/student/mock-test/result', test._id]">{{ test.mockTestLabel }}</a>
-                  } @else { <strong>{{ test.mockTestLabel || 'Mock test' }}</strong> }
-                  <small>@if (test.mockTestType) { {{ test.mockTestType }} · }{{ test.date ? (test.date | date:'mediumDate') : 'No submission recorded' }}</small>
-                </div>
-                @if (test.date && test.score != null) {
-                  <span class="history-score" [attr.aria-label]="'Score ' + test.score + ' percent'">{{ test.score | number:'1.0-1' }}%</span>
-                }
-              </li>
-            }
-          </ul>
-      }
-    </section>
-  </ng-template>
-
-  <ng-template #record>
-    <div class="record">
-      <ng-container [ngTemplateOutlet]="history" />
-      <ng-container [ngTemplateOutlet]="progress" />
-    </div>
-  </ng-template>
-
   <ng-template #subjects>
-    <section class="panel subject-report" [appDashboardMotion]="subjectReport()">
+    <section class="card-base panel subject-report" [appDashboardMotion]="subjectReport()">
       <h2>Subject mastery</h2>
       @if (subjectReport(); as report) {
         <small>Subject scores from {{ report.date | date:'mediumDate' }}</small>
@@ -164,7 +111,7 @@
 
   <ng-template #topics>
     <div class="topic-pair">
-      <section class="panel">
+      <section class="card-base panel">
         <h2>Your strengths</h2>
         @if (store.strengthAreas().length) { <p>Accuracy over up to 10 recent scored tests in this course.</p> }
         @for (item of store.strengthAreas(); track $index) {
@@ -176,7 +123,7 @@
             [ngTemplateOutletContext]="{ $implicit: 'Your strong suits are still undercover. No topic strengths recorded yet.' }" />
         }
       </section>
-      <section class="panel">
+      <section class="card-base panel">
         <h2>Topics to revisit</h2>
         @if (store.needsImprovementAreas().length) { <p>Based on at least five answered questions per area.</p> }
         @for (item of store.needsImprovementAreas(); track $index) {
@@ -194,7 +141,7 @@
   </ng-template>
 
   <ng-template #nextSteps>
-    <section class="panel">
+    <section class="card-base panel">
       <h2>What to do next</h2>
       @for (item of store.whatToDoNext(); track $index) {
         <div><h3>{{ item.action }}</h3><p>{{ item.details }}</p>
@@ -215,9 +162,8 @@
       }
     </section>
   </ng-template>
-
   <ng-template #mentor>
-    <section class="panel mentor" [appDashboardMotion]="chatOpen()">
+    <section class="card-base panel mentor" [appDashboardMotion]="chatOpen()">
       <div class="mentor-heading">
         <span class="mentor-icon"><app-study-icon name="spark" /></span>
         <h2>AI study mentor</h2>
@@ -227,14 +173,85 @@
         <p>{{ coach.note }}</p>
       } @else { <p>Ask about a question or work through a mistake.</p> }
       <div class="mentor-actions">
-        <button class="btn-secondary" [attr.aria-expanded]="chatOpen()" (click)="chatOpen.set(!chatOpen())">{{ chatOpen() ? 'Close chat' : 'Ask a question' }}</button>
+        <button class="btn-secondary" [attr.aria-expanded]="chatOpen()" (click)="chatOpen.set(!chatOpen())">{{ chatOpen() ? 'Close chat' : 'Ask AI Buddy' }}</button>
         <a routerLink="/student/chat" class="text-link">Full chat</a>
       </div>
       @if (chatOpen()) { <app-chat [embedded]="true" [(draft)]="chatDraft" /> }
     </section>
   </ng-template>
 
-  @let sections = {practice, metrics, record, subjects, topics, nextSteps, mentor};
-  <app-dashboard-mobile *appPlatform="'mobile'" [sections]="sections" />
-  <app-dashboard-desktop *appPlatform="'desktop'" [sections]="sections" />
+  <ng-template #insights>
+    <ng-container [ngTemplateOutlet]="metrics" />
+    <div class="report-grid">
+      <ng-container [ngTemplateOutlet]="progress" />
+      <ng-container [ngTemplateOutlet]="subjects" />
+    </div>
+    <ng-container [ngTemplateOutlet]="topics" />
+    <ng-container [ngTemplateOutlet]="nextSteps" />
+  </ng-template>
+  @if (analyticsPage) {
+    <header class="greeting"><h1>Analytics</h1><p>Review your test results, subject scores, and next steps.</p></header>
+    <div class="insights"><ng-container [ngTemplateOutlet]="insights" /></div>
+  } @else {
+    <div class="overview">
+      <div class="welcome">
+        <header class="greeting">
+          <h1>{{ greeting }}{{ name() ? ', ' + name() : '' }} <span class="wave" aria-hidden="true">👋</span></h1>
+          <p>Let’s keep the momentum{{ courseName() ? ' for ' + courseName() : '' }}.</p>
+        </header>
+        <app-dashboard-practice-card [active]="activeMockTest.activeAttempt()" [course]="courseName()" [canPlayBlitz]="canPlayBlitz()" />
+      </div>
+      <app-study-momentum [score]="result()?.score" [testTitle]="result()?.title" [status]="statusMessage()" />
+      <div class="main-cards">
+        @let analysis = result()?.details?.questionAnalysis;
+        @let elapsed = result()?.details?.attemptDetails?.timeTaken;
+        <div class="quick-stats" aria-label="Latest mock test statistics">
+          <app-stat-card [summary]="true" label="Time on latest test" icon="clock" [value]="elapsed != null ? (elapsed | timeFormat:'seconds') : '—'" />
+          <app-stat-card [summary]="true" label="Questions answered" icon="layers" [value]="analysis?.correctAnswers != null && analysis?.wrongAnswers != null ? '' + (analysis!.correctAnswers + analysis!.wrongAnswers) : '—'" />
+          <app-stat-card [summary]="true" label="Answer accuracy" icon="target" [value]="analysis?.accuracy != null ? (analysis?.accuracy | number:'1.0-1') + '%' : '—'" />
+        </div>
+        <div class="record">
+          <app-recent-tests [tests]="store.recentMockTests()" [loading]="store.isLoading()" [status]="statusMessage()" />
+          <section class="card-base panel chart-panel"><div class="history-heading"><h2>Performance trend</h2><span class="metric-label">Score</span></div>
+            <app-score-trend [attempts]="trend()" [status]="statusMessage()" />
+          </section>
+        </div>
+        <details class="card-base more-insights"><summary>Detailed study analytics <app-study-icon name="down" /></summary>
+          <div class="insights"><ng-container [ngTemplateOutlet]="insights" /></div>
+        </details>
+      </div>
+      <aside class="utility" aria-label="Study tools">
+        <ng-container [ngTemplateOutlet]="mentor" />
+        @if (canPlayBlitz()) {
+          <section class="card-base panel blitz-card">
+            <div class="history-heading"><div class="mentor-heading"><span class="mark lime"><app-study-icon name="bolt" /></span><h2>Blitz</h2></div><span class="live-chip">1v1</span></div>
+            <p>Challenge another student in a real-time quiz.</p>
+            <a class="text-link" routerLink="/student/blitz">Find a match <app-study-icon name="arrow" /></a>
+        @if (blitz(); as activity) {
+          @if (activity.played) {
+            <p>{{ activity.played }} played · {{ activity.wins }} {{ activity.wins === 1 ? 'win' : 'wins' }}
+              · {{ activity.losses }} {{ activity.losses === 1 ? 'loss' : 'losses' }}
+              · {{ activity.draws }} {{ activity.draws === 1 ? 'draw' : 'draws' }}</p>
+            @if (activity.accuracy != null) {
+              <p>{{ activity.accuracy | number:'1.0-1' }}% accuracy across all questions</p>
+            }
+          }
+          @if (activity.recent.length) {
+            <details>
+              <summary>Recent Blitz results</summary>
+              @for (match of activity.recent; track match.matchId) {
+                <a class="text-link" [routerLink]="['/student/blitz/result', match.matchId]">
+                  {{ blitzOutcomes[match.outcome] }} · {{ match.durationSeconds }} s · {{ match.date | date:'mediumDate' }}
+                </a><br />
+              }
+            </details>
+          }
+        }
+
+          </section>
+        }
+        <a class="card-base panel next-test" routerLink="/student/mock-test"><span class="mark"><app-study-icon name="calendar" /></span><span><strong>Next mock test</strong><small>Choose a practice paper</small></span><app-study-icon name="right" /></a>
+      </aside>
+    </div>
+  }
 </div>
