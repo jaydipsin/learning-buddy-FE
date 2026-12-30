@@ -2,7 +2,9 @@ import { Routes } from '@angular/router';
 import { authGuard } from './core/gurd/auth.guard';
 import { Layout } from './features/layout/layout';
 import type { MockTest } from './features/mock-test/mock-test';
-      
+
+const loadBlitz = () => import('./features/blitz/blitz-page').then(c => c.BlitzPage);
+
 export const routes: Routes = [
   {
     path: '',
@@ -33,6 +35,12 @@ export const routes: Routes = [
         title: 'Dashboard',
       },
       {
+        path: 'student/analytics',
+        loadComponent: () => import('./features/dashboard/component/dashboard').then(c => c.Dashboard),
+        data: { analytics: true },
+        title: 'Analytics',
+      },
+      {
         path: 'student/mock-test',
         loadComponent: () =>
           import('./features/generate-mocktest/generate-mocktest').then((c) => c.GenerateMockTest),
@@ -50,6 +58,16 @@ export const routes: Routes = [
         path: 'student/mock-test/result/:attemptId',
         loadComponent: () => import('./features/mock-test/attempt-review').then(c => c.AttemptReview),
         title: 'Test result',
+      },
+      {
+        path: 'student/blitz',
+        loadComponent: loadBlitz,
+        title: 'Blitz',
+        // Keep the live socket and timer mounted across match and result URLs.
+        children: [
+          { path: 'match/:matchId', title: 'Blitz match', children: [] },
+          { path: 'result/:matchId', title: 'Blitz result', data: { resultPage: true }, children: [] },
+        ],
       },
       {
         path: 'student/chat',

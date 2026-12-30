@@ -1,0 +1,53 @@
+@let match = state();
+@let total = match.questionCount ?? 10;
+@let left = seconds();
+<section class="scoreboard" aria-label="Match progress">
+  <div class="player">
+    <app-avatar [name]="match.myName || 'You'" [imageUrl]="match.myAvatar || avatar()" size="xl" />
+    <div class="details">
+      <strong [title]="match.myName || 'You'">{{ match.myName || 'You' }}</strong>
+      <span>You · {{ match.progress ?? 0 }}/{{ total }} completed</span>
+      <app-progress-bar [showHeader]="false" [value]="100 * (match.progress ?? 0) / total" [height]="7"
+        color="var(--player-accent)" trackColor="var(--player-track)" />
+    </div>
+  </div>
+  <div class="clock" role="timer" [class.urgent]="left != null && left <= 10"
+       [style.--remaining.%]="match.durationSeconds ? (left ?? 0) / match.durationSeconds * 100 : 0">
+    <app-study-icon name="bolt" />
+    <strong>{{ left | timeFormat:'seconds':'clock' }}</strong>
+    <span>Time left</span>
+  </div>
+  <div class="player rival">
+    <app-avatar [name]="opponent()" [imageUrl]="match.opponentAvatar" size="xl" />
+    <div class="details">
+      <strong [title]="opponent()">{{ opponent() }}</strong>
+      <span>Opponent · {{ match.opponentProgress ?? 0 }}/{{ total }} completed</span>
+      <app-progress-bar [showHeader]="false" [value]="100 * (match.opponentProgress ?? 0) / total" [height]="7"
+        color="var(--player-accent)" trackColor="var(--player-track)" />
+    </div>
+  </div>
+</section>
+
+@if (match.phase === 'pending') {
+  <section class="card-base pending" role="status">
+    <span class="mark"><app-study-icon name="clock" /></span>
+    <h2>Result pending</h2>
+    @if (match.progress === total) {
+      <p>You’ve answered all {{ total }} questions. {{ opponent() }} is still playing.</p>
+    } @else {
+      <p>Your turn has ended. The server is waiting for the other player to reconnect.</p>
+    }
+  </section>
+} @else if (match.question && match.roundIndex != null) {
+  <section class="card-base question" aria-labelledby="round-heading">
+    <div class="question-top">
+      <h2 id="round-heading" #heading tabindex="-1">Question {{ match.roundIndex + 1 }} of {{ total }}</h2>
+      <span class="hint" role="status">
+        <app-study-icon name="bolt" />{{ chosen() ? 'Submitting…' : 'Answers submit instantly' }}
+      </span>
+    </div>
+    <app-question-prompt [prompt]="match.question.prompt" />
+    <app-answer-options [questionId]="match.matchId + '-' + match.roundIndex" [options]="options()"
+      [chosen]="chosen()" [blocked]="blocked()" (choose)="choose.emit($event)" />
+  </section>
+}

@@ -1,0 +1,88 @@
+:host { display: block; }
+.lobby {
+  display: grid;
+  grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
+  gap: clamp(16px, 1.6vw, 26px);
+  align-items: start;
+}
+.card-base {
+  background: var(--blitz-panel);
+  border: 2px solid var(--blitz-border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--blitz-shadow);
+}
+.setup { padding: clamp(20px, 2vw, 36px) clamp(20px, 2.7vw, 44px); display: grid; gap: 18px; }
+h2, h3, p, dl, dd { margin: 0; }
+h2 { font: 800 clamp(26px, 2.35vw, 38px)/1.2 var(--font-heading); letter-spacing: -.048em; }
+h2 span { color: var(--color-primary); }
+h3, .form-label { font: 700 16px/1.3 var(--font-body); }
+p { color: var(--color-text-muted); font-size: clamp(14px, 1.15vw, 17px); line-height: 1.45; margin-top: 5px; }
+.course { display: grid; align-items: center; }
+.course > * { grid-area: 1 / 1; }
+.course app-study-icon { margin-left: 16px; pointer-events: none; color: var(--color-primary); --icon-size: 24px; z-index: 1; }
+.form-control { padding: 10px 14px 10px 52px; border-color: var(--color-primary-border); font-weight: 650; font-size: 17px; border-radius: var(--radius-md); }
+.find {
+  justify-self: center;
+  width: min(100%, 560px);
+  min-height: 54px;
+  border-radius: var(--radius-lg);
+  font-size: 18px;
+  gap: 14px;
+  --icon-size: 24px;
+  background: linear-gradient(115deg, var(--color-primary), var(--color-primary-hover));
+  box-shadow: 0 8px 18px rgba(var(--color-primary-rgb), .26);
+  margin-top: 4px;
+}
+.find:active:not(:disabled) { transform: scale(.98); }
+@media (hover:hover) { .find:hover:not(:disabled) { translate: 0 -2px; } }
+.stats {
+  overflow: hidden;
+  background: radial-gradient(ellipse at bottom right, #9961ee, transparent 62%), linear-gradient(125deg,#8d43e9,#442078);
+  color: white;
+}
+.stats header { position: relative; padding: 28px 24px 34px; min-height: 138px; }
+.stats h2 { font-size: clamp(21px, 1.75vw, 30px); }
+.stats header p { font-size: 14px; color: #f5ecff; max-width: 65%; }
+.stats header app-study-icon {
+  position: absolute;
+  right: 7%;
+  bottom: 12%;
+  --icon-size: clamp(65px, 6.5vw, 110px);
+  color: #ffdc91;
+  filter: drop-shadow(0 4px 6px #35205080);
+}
+.metrics { color: var(--color-text-main); background: var(--blitz-tint); border-radius: var(--radius-xl) var(--radius-xl) 0 0; padding: clamp(14px, 1.4vw, 24px); }
+dl { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+dl > div { min-width: 0; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0 10px; padding: 18px 12px; background: var(--blitz-panel); border: 1px solid var(--blitz-border); border-radius: var(--radius-lg); }
+.symbol { display: grid; place-items: center; grid-row: 1 / 3; width: 42px; height: 42px; border-radius: 50%; --icon-size: 23px; }
+.green { background: var(--color-success-light); color: var(--color-success); }
+.red { background: var(--color-danger-light); color: var(--color-danger); }
+.blue { background: var(--color-accent-blue); color: var(--color-text-main); }
+.purple { background: var(--color-primary-light); color: var(--color-primary-text); }
+dt { grid-row: 2; grid-column: 2; font-size: 13px; line-height: 1.4; color: var(--color-text-muted); }
+dd { grid-row: 1; grid-column: 2; font: 800 clamp(21px, 1.7vw, 30px)/1.25 var(--font-heading); letter-spacing: -.04em; }
+.metrics p { font-size: 13px; margin-top: 12px; }
+.metrics button { margin-top: 12px; }
+@media (max-width: 1150px) {
+  .lobby { grid-template-columns: minmax(0,1.45fr) minmax(0,1fr); }
+  dl > div { gap: 0 6px; padding: 14px 8px; }
+  .symbol { width: 32px; height: 32px; --icon-size: 18px; }
+}
+@media (max-width: 900px) {
+  .lobby { grid-template-columns: minmax(0,1fr); }
+  .stats header { padding: 20px; min-height: 100px; }
+  .stats header app-study-icon { --icon-size: 66px; }
+}
+@media (max-width: 600px) {
+  .setup { padding: 18px 16px; gap: 14px; }
+  .find { font-size: 16px; min-height: 50px; }
+  .stats header p { max-width: 75%; font-size: 13px; }
+  dl { gap: 8px; }
+  dt { font-size: 12px; }
+  .metrics { padding: 12px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .setup,.stats { animation: enter 300ms ease-out; }
+  .find { transition: translate 120ms ease-out, transform 90ms ease-out; }
+  @keyframes enter { from { opacity: 0; transform: translateY(8px); } }
+}

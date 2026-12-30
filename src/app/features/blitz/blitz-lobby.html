@@ -1,0 +1,57 @@
+<div class="lobby">
+  <section class="setup card-base" aria-labelledby="setup-title">
+    <header>
+      <h2 id="setup-title">Start a <span>Blitz 1v1</span></h2>
+      <p>Go head-to-head with a real opponent in a live quiz battle.</p>
+    </header>
+    @if (courses().length) {
+      <label class="form-field">
+        <span class="form-label">Choose course</span>
+        <span class="course">
+          <app-study-icon name="book" />
+          <select class="form-control" [value]="courseId()" [disabled]="busy()" (change)="courseId.set($any($event.target).value)">
+            @for (course of courses(); track course.id) {
+              <option [value]="course.id" [selected]="course.id === courseId()">{{ course.name }}</option>
+            }
+          </select>
+        </span>
+      </label>
+      @if (config.isLoading()) { <p role="status">Checking availability…</p> }
+      @else if (config.error()) {
+        <p role="alert">Could not load Blitz for this course.</p>
+        <button type="button" class="btn-secondary" (click)="config.reload()">Try again</button>
+      } @else if (duration(); as seconds) {
+        <h3>Battle rules</h3>
+        <app-battle-rules [seconds]="seconds" />
+      } @else {
+        <p role="status">Blitz is currently unavailable for this course. Choose another course or check again.</p>
+        <button type="button" class="btn-secondary" (click)="config.reload()">Check again</button>
+      }
+    } @else { <p role="status">Enroll in a course to play Blitz.</p> }
+    <button type="button" class="btn-primary find" [disabled]="!canJoin()" (click)="find()">
+      <app-study-icon name="bolt" />{{ busy() ? 'Joining queue…' : 'Find Opponent' }}<app-study-icon name="arrow" />
+    </button>
+  </section>
+  <aside class="stats card-base" aria-labelledby="stats-title" [attr.aria-busy]="activity.isLoading()">
+    <header>
+      <h2 id="stats-title">Your Blitz Stats</h2>
+      <p>{{ statsCourse() ? statsCourse() + ' · ' : '' }}Your performance in Blitz 1v1.</p>
+      <app-study-icon name="trophy" />
+    </header>
+    <div class="metrics">
+      @if (activity.error()) {
+        <p role="alert">Could not load your Blitz stats.</p>
+        <button type="button" class="btn-secondary" (click)="activity.reload()">Retry stats</button>
+      } @else {
+        <dl>
+          <div><span class="symbol green"><app-study-icon name="trophy" /></span><dt>Wins</dt><dd>{{ stats()?.wins ?? '—' }}</dd></div>
+          <div><span class="symbol red"><app-study-icon name="target" /></span><dt>Losses</dt><dd>{{ stats()?.losses ?? '—' }}</dd></div>
+          <div><span class="symbol blue"><app-study-icon name="chart" /></span><dt>Accuracy</dt><dd>{{ stats()?.accuracy != null ? (stats()?.accuracy | number:'1.0-1') + '%' : '—' }}</dd></div>
+          <div><span class="symbol purple"><app-study-icon name="controller" /></span><dt>Matches played</dt><dd>{{ stats()?.played ?? '—' }}</dd></div>
+        </dl>
+        @if (activity.isLoading()) { <p role="status">Loading stats…</p> }
+        @else if (!stats()?.played) { <p>Play your first match to see your stats.</p> }
+      }
+    </div>
+  </aside>
+</div>

@@ -1,0 +1,49 @@
+@let match = state();
+@let waiting = match.phase === 'waiting';
+<section class="arena card-base" [class.found]="!waiting" aria-labelledby="arena-title">
+  <header>
+    <h2 id="arena-title" role="status">
+      @if (waiting) { Matchmaking in <span>progress</span> }
+      @else { Opponent <span>found</span> }
+    </h2>
+    @if (waiting) { <p>Finding an opponent with a similar level in {{ course() }}.</p> }
+  </header>
+  <div class="duel">
+    <div class="player">
+      <app-avatar [name]="match.myName || name()" [imageUrl]="match.myAvatar || avatar()" size="xl" />
+      <strong>{{ match.myName || name() }}</strong>
+      <span class="badge-minimal">You</span>
+    </div>
+    @if (waiting) {
+      <app-blitz-radar aria-hidden="true" />
+      <div class="player placeholder">
+        <span class="search"><app-study-icon name="search" /></span>
+        <strong>Searching for opponent…</strong>
+        <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+      </div>
+    } @else {
+      <div class="countdown" role="timer">
+        <span>Starting in</span>
+        @for (second of [countdown()]; track second) { <strong>{{ second }} s</strong> }
+      </div>
+      <div class="player">
+        <app-avatar [name]="match.opponentName || 'Opponent'" [imageUrl]="match.opponentAvatar" size="xl" />
+        <strong>{{ match.opponentName || 'Opponent' }}</strong>
+        <span class="badge-minimal">Opponent</span>
+      </div>
+    }
+  </div>
+  @if (waiting) {
+    <div class="elapsed">
+      <span class="clock"><app-study-icon name="bolt" /></span>
+      <span>Elapsed search time</span>
+      <strong role="timer">{{ elapsed() | timeFormat:'seconds':'clock' }}</strong>
+    </div>
+  }
+  @if (match.durationSeconds; as seconds) {
+    <app-battle-rules class="compact" [course]="course()" [count]="match.questionCount ?? 10" [seconds]="seconds" />
+  }
+  <button type="button" class="btn-secondary" [disabled]="!canAct() || (!waiting && !countdown())" (click)="cancel.emit()">
+    <app-study-icon name="close" />{{ waiting ? 'Cancel Matchmaking' : 'Cancel' }}
+  </button>
+</section>
