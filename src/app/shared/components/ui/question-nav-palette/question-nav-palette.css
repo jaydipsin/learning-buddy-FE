@@ -1,5 +1,5 @@
 .question-palette-card {
-  padding: 16px;
+  padding: var(--space-4);
   display: flex;
   flex-direction: column;
 }
@@ -14,8 +14,7 @@
 }
 
 .palette-title {
-  font-size: var(--text-label);
-  font-weight: 700;
+  font: var(--weight-bold) var(--text-body)/var(--leading-tight) var(--font-heading);
   text-transform: none;
   letter-spacing: normal;
   color: var(--color-text-main);
@@ -23,59 +22,68 @@
 }
 
 .palette-count {
-  font-size: 0.75rem;
+  font-size: var(--text-caption);
   font-weight: 600;
-  color: var(--color-text-muted);
+  color: var(--color-primary-text);
+  background: var(--color-primary-light);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-full);
 }
 
 .palette-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(var(--touch-target), 1fr));
   gap: 8px;
-  max-height: 320px;
+  max-height: min(320px, 42dvh);
   overflow-y: auto;
-  padding: var(--space-2);
+  padding: 5px;
+  scrollbar-width: thin;
 }
 
 .palette-btn {
-  width: var(--touch-target);
+  width: 100%;
   height: var(--touch-target);
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   font-size: var(--text-label);
-  font-weight: 700;
+  font-family: var(--font-body);
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
   cursor: pointer;
   border: 1px solid transparent;
   transition: transform var(--duration-fast) var(--ease-smooth);
   user-select: none;
 }
 
-.palette-btn:hover {
-  transform: translateY(-1px);
+@media (hover: hover) {
+  .palette-btn:hover { transform: translateY(-1px); }
 }
 
 /* Palette Statuses */
 .status-unanswered {
-  background-color: var(--color-bg-alt);
+  background-color: var(--color-bg-subtle);
   color: var(--color-text-muted);
   border-color: var(--color-border);
 }
 
 .status-answered {
-  background-color: var(--color-success);
-  color: var(--color-on-success);
+  background-color: var(--color-success-light);
+  color: var(--color-success);
+  border-color: var(--color-success-border);
 }
 
 .status-marked {
-  background-color: var(--color-warning);
-  color: var(--color-on-warning);
+  background-color: var(--color-warning-light);
+  color: var(--color-warning);
+  border-color: var(--color-warning-border);
 }
 
 .status-marked-answered {
-  background-color: var(--color-xp);
-  color: var(--color-on-xp);
+  background-color: var(--color-primary-light);
+  color: var(--color-primary-text);
+  border-color: var(--color-primary-border);
 }
 
 /* Current active item highlight */
@@ -83,6 +91,7 @@
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
 }
+.palette-btn:focus-visible { outline: 2px solid var(--color-text-main); outline-offset: 2px; }
 
 /* Legend */
 .palette-legend {
@@ -103,8 +112,9 @@
 }
 
 .legend-dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 2px;
+  width: 12px;
+  height: 12px;
+  border: 1px solid;
+  border-radius: var(--radius-xs);
   flex-shrink: 0;
 }

@@ -1,0 +1,27 @@
+@let test = details();
+<section class="card-base ready">
+  <header>
+    <div>
+      <span class="badge-minimal"><app-study-icon name="papers" /> Mock test</span>
+      <h2>Your test is ready</h2>
+    </div>
+    <img src="/mascots/buddy-reading.webp" width="106" height="120" alt="" />
+  </header>
+  <div class="facts">
+    <div><app-study-icon name="papers" /><strong>{{ details().questionCount }}</strong><span>Questions</span></div>
+    <div><app-study-icon name="clock" /><strong>{{ duration() }}</strong><span>Time limit</span></div>
+    <div><app-study-icon name="target" /><strong>{{ details().maximumMarks }}</strong><span>Maximum marks</span></div>
+  </div>
+  @if (test.correctMarks != null && test.negativeMarks != null) {
+    <p class="marking">Correct +{{ test.correctMarks }} · Incorrect −{{ test.negativeMarks < 0 ? -test.negativeMarks : test.negativeMarks }}</p>
+  }
+  <ul class="instructions">
+    <li>Start when you are ready. The timer cannot be paused.</li>
+    <li>Move freely between questions, change your answers and mark questions for review.</li>
+    <li>Answers save automatically. At the deadline only saved answers count.</li>
+  </ul>
+  <div class="ready-actions">
+    <button class="btn-secondary" [disabled]="busy() || confirming()" (click)="discard.emit()">Discard test</button>
+    <button class="btn-primary" [disabled]="busy()" (click)="start.emit()"><app-study-icon name="play" />{{ busy() ? 'Please wait…' : 'Start test' }}</button>
+  </div>
+</section>

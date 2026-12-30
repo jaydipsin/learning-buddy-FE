@@ -1,0 +1,41 @@
+:host { display: block; }
+main { max-width: 960px; margin-inline: auto; padding-block: var(--space-5); overflow-wrap: anywhere; }
+h1, h2, ul, p { margin: 0; }
+h1, h2 { font-weight: 750; letter-spacing: -.035em; }
+h1 { font-size: var(--text-title); }
+h2 { font-size: var(--text-section); }
+small { color: var(--color-text-muted); }
+.text-link { color: var(--color-primary-text); font-weight: 600; font-size: var(--text-label); align-self: start; }
+.text-link:hover { text-decoration: underline; }
+.result {
+  background: linear-gradient(115deg, var(--hero-bottom), var(--hero-top));
+  border-color: var(--color-primary-border);
+  border-radius: var(--radius-xl);
+}
+.result h2 { display: flex; align-items: center; gap: 10px; color: var(--color-primary-text); font-size: var(--text-stat); --icon-size: 26px; }
+.summary, nav { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.summary span {
+  display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px;
+  border-radius: var(--radius-full); background: var(--color-surface);
+  font-size: var(--text-label); font-weight: 550; --icon-size: 16px;
+}
+.summary app-study-icon { color: var(--color-primary-text); }
+.summary span:first-child app-study-icon { color: var(--color-success); }
+.summary span:nth-child(2) app-study-icon { color: var(--color-danger); }
+ul { list-style: none; padding: 0; display: grid; gap: var(--space-2); }
+li { display: grid; gap: var(--space-1); border: 1px solid var(--color-border); padding: var(--space-3); border-radius: var(--radius-md); }
+.subjects ul { grid-template-columns: repeat(auto-fit,minmax(min(100%,230px),1fr)); }
+.subjects li { background: var(--color-bg-subtle); }
+article header, nav[aria-label="Review questions"] { justify-content: space-between; }
+article header { padding-bottom: var(--space-3); border-bottom: 1px solid var(--color-border); }
+article app-question-prompt { font-size: var(--text-study); line-height: var(--leading-study); }
+article .badge-minimal { text-transform: capitalize; }
+li.chosen { background: var(--color-danger-light); border-color: var(--color-danger-border); }
+li.key { background: var(--color-success-light); border-color: var(--color-success-border); }
+li.key small { color: var(--color-success); }
+li.chosen:not(.key) small { color: var(--color-danger); }
+button[aria-pressed=true] { background: var(--color-primary-light); border-color: var(--color-primary); color: var(--color-primary-text); }
+@media (max-width: 480px) {
+  .summary span { font-size: var(--text-caption); padding-inline: 10px; }
+  nav button { flex: 1; padding-inline: 10px; font-size: var(--text-label); }
+}

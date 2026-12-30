@@ -19,6 +19,7 @@ import {
 import { AnswerOptions } from './answer-options';
 import { AttemptDiagram } from './attempt-diagram';
 import { QuestionPrompt } from './question-prompt';
+import { TestReady } from './test-ready';
 import { StudyText } from './study-text';
 
 interface QuestionDiagram {
@@ -80,7 +81,7 @@ interface AttemptResponse {
   standalone: true,
   imports: [
     QuestionNavPaletteComponent, ProgressBarComponent, SkeletonLoaderComponent,
-    StudyIcon, QuestionPrompt, StudyText, AnswerOptions, AttemptDiagram,
+    StudyIcon, QuestionPrompt, StudyText, AnswerOptions, AttemptDiagram, TestReady,
   ],
   templateUrl: './mock-test.html',
   styleUrl: './mock-test.css',

@@ -1,9 +1,13 @@
-<div class="mocktest-page lb-reading">
-  <header class="lb-stack page-header">
-    <h1 class="lb-title">What would you like to practise today?</h1>
+<div class="mocktest-page">
+  <header class="page-header">
+    <div>
+      <h1 class="lb-title">Mock tests</h1>
+      <p>Choose a format and set your practice goals.</p>
+    </div>
+    <img src="/mascots/buddy-reading.webp" width="141" height="160" alt="" />
   </header>
   @if (courses().length > 1) {
-    <div class="form-field">
+    <div class="form-field course-field">
       <label class="form-label" for="test-course">Course</label>
       <select id="test-course" class="form-control" [value]="courseId()" [disabled]="isLaunching()"
         (change)="selectedCourseId.set($any($event.target).value)">
@@ -40,88 +44,96 @@
       <app-empty-state title="No tests available yet" description="Check back for practice tests for this course."
         actionLabel="Try again" (action)="inventoryResource.reload()" />
     } @else {
-      <section class="lb-stack config-section">
-        <h2 class="lb-section-title">Test format</h2>
-        <app-chip-select [options]="modeOptions()" [selected]="testType() ? [testType()!] : []"
-          mode="single" [minRequired]="1" [disabled]="isLaunching()" (selectionChange)="onModeSelectionChange($event)" />
-        @if (testType() === 'pyq') {
-          <p class="lb-copy">Select one or more years to practise available previous-year questions.</p>
-        } @else if (testType() === 'subject') {
-          <p class="lb-copy">Choose subjects from your course to build a targeted practice test.</p>
-        } @else if (testType() === 'full') {
-          <p class="lb-copy">Attempt the complete verified paper in its original format.</p>
-        } @else if (testType() === 'mistakes') {
-          <p class="lb-copy">Try questions you missed or left unanswered in your previous test.</p>
-        } @else {
-          <p class="lb-copy">A short mixed practice session.</p>
-        }
-      </section>
+      <div class="workspace">
+        <div class="card-base settings">
+          <section class="lb-stack config-section">
+            <h2 class="lb-section-title">Test format</h2>
+            <app-chip-select [options]="modeOptions()" [selected]="testType() ? [testType()!] : []"
+              mode="single" [minRequired]="1" [disabled]="isLaunching()" (selectionChange)="onModeSelectionChange($event)" />
+            @if (testType() === 'pyq') {
+              <p class="lb-copy">Select one or more years to practise available previous-year questions.</p>
+            } @else if (testType() === 'subject') {
+              <p class="lb-copy">Choose subjects from your course to build a targeted practice test.</p>
+            } @else if (testType() === 'full') {
+              <p class="lb-copy">Attempt the complete verified paper in its original format.</p>
+            } @else if (testType() === 'mistakes') {
+              <p class="lb-copy">Try questions you missed or left unanswered in your previous test.</p>
+            } @else {
+              <p class="lb-copy">A short mixed practice session.</p>
+            }
+          </section>
 
-      <section class="lb-stack config-section">
-        @if (testType() === 'full' && fullPaper(); as paper) {
-          @if (fullPapers().length > 1) {
-            <label class="form-label" for="full-paper">Choose a paper</label>
-            <select class="form-control" id="full-paper" [value]="paper.benchmarkPaper" [disabled]="isLaunching()"
-              (change)="selectedPaper.set($any($event.target).value)">
-              @for (available of fullPapers(); track available.id) {
-                <option [value]="available.benchmarkPaper">{{ available.label }}</option>
-              }
-            </select>
-          } @else { <h2 class="lb-section-title">{{ paper.label }}</h2> }
-          <div class="lb-cluster"><app-badge variant="green" text="Complete paper" />
-            <span class="lb-copy">{{ paper.availableQuestions }} questions</span></div>
-          <p class="lb-copy">{{ paper.subjects.join(', ') }}</p>
-        } @else if (testType() === 'pyq') {
-          <h2 class="lb-section-title">Select years</h2>
-          <app-chip-select [options]="yearChipOptions()" [selected]="selectedYears()" [minRequired]="1"
-            [disabled]="isLaunching()" (selectionChange)="onYearSelectionChange($event)" />
-        } @else if (testType() === 'subject') {
-          <h2 class="lb-section-title">Select subjects</h2>
-          <app-chip-select [options]="subjectChipOptions()" [selected]="selectedSubjects()" [minRequired]="1"
-            [disabled]="isLaunching()" (selectionChange)="onSubjectSelectionChange($event)" />
-        }
-        @if (testType() !== 'full') {
-          <div class="form-field">
-            <label class="form-label" for="question-count">Number of questions</label>
-            <div class="lb-cluster">
-              @for (count of [5, 10, 20]; track count) {
-                <button class="btn-secondary" type="button" [attr.aria-pressed]="requestedCount() === count"
-                  [disabled]="count > maxQuestionCount() || isLaunching()" (click)="requestedCount.set(count)">{{ count }}</button>
-              }
-            </div>
-            <input id="question-count" class="form-control count-input" type="number" inputmode="numeric" min="1" step="1"
-              [max]="maxQuestionCount()" [value]="requestedCount() ?? ''" [disabled]="isLaunching() || !maxQuestionCount()"
-              [attr.aria-invalid]="!countValid()" aria-describedby="count-hint" (input)="onQuestionCountChange($event)" />
-            <p id="count-hint" [class.field-error]="!countValid()" [class.field-hint]="countValid()">
-              Choose 1–{{ maxQuestionCount() }} questions.
-            </p>
-          </div>
-        }
-      </section>
-
-      <section class="card-base card-padded lb-stack blueprint" aria-label="Test summary">
-        <h2 class="lb-section-title">Test summary</h2>
-        <dl class="blueprint-metrics">
-          <div><dt>Questions</dt><dd>{{ totalQuestions() || '—' }}</dd></div>
-          <div><dt>Duration</dt><dd>{{ durationLabel() || '—' }}</dd></div>
-          <div><dt>Maximum marks</dt><dd>{{ totalQuestions() ? maxMarks() : '—' }}</dd></div>
-          <div><dt>Marking</dt><dd>+{{ correctMarks() }} / −{{ negativeMarks() < 0 ? -negativeMarks() : negativeMarks() }}</dd></div>
-        </dl>
-        @if (!activeMockTest.activeAttempt()) {
-          @if (recoveryError()) {
-            <p role="alert">{{ recoveryError() }}</p>
-            <button class="btn-secondary" (click)="recoverGeneration()">Retry preparation</button>
-          } @else if (isLaunching()) {
-            <div class="lb-stack" role="status"><span>Preparing questions… {{ launchProgress() }}%</span>
-              <app-progress-bar [value]="launchProgress()" [height]="8" [showHeader]="false" /></div>
+          <section class="lb-stack config-section">
+            @if (testType() === 'full' && fullPaper(); as paper) {
+              @if (fullPapers().length > 1) {
+                <label class="form-label" for="full-paper">Choose a paper</label>
+                <select class="form-control" id="full-paper" [value]="paper.benchmarkPaper" [disabled]="isLaunching()"
+                  (change)="selectedPaper.set($any($event.target).value)">
+                  @for (available of fullPapers(); track available.id) {
+                    <option [value]="available.benchmarkPaper">{{ available.label }}</option>
+                  }
+                </select>
+              } @else { <h2 class="lb-section-title">{{ paper.label }}</h2> }
+              <div class="lb-cluster"><app-badge variant="green" text="Complete paper" />
+                <span class="lb-copy">{{ paper.availableQuestions }} questions</span></div>
+              <p class="lb-copy">{{ paper.subjects.join(', ') }}</p>
+            } @else if (testType() === 'pyq') {
+              <h2 class="lb-section-title">Select years</h2>
+              <app-chip-select [options]="yearChipOptions()" [selected]="selectedYears()" [minRequired]="1"
+                [disabled]="isLaunching()" (selectionChange)="onYearSelectionChange($event)" />
+            } @else if (testType() === 'subject') {
+              <h2 class="lb-section-title">Select subjects</h2>
+              <app-chip-select [options]="subjectChipOptions()" [selected]="selectedSubjects()" [minRequired]="1"
+                [disabled]="isLaunching()" (selectionChange)="onSubjectSelectionChange($event)" />
+            }
+            @if (testType() !== 'full') {
+              <div class="form-field count-field">
+                <label class="form-label" for="question-count">Number of questions</label>
+                <div class="lb-cluster presets">
+                  @for (count of [5, 10, 20]; track count) {
+                    <button class="btn-secondary" type="button" [attr.aria-pressed]="requestedCount() === count"
+                      [disabled]="count > maxQuestionCount() || isLaunching()" (click)="requestedCount.set(count)">{{ count }}</button>
+                  }
+                </div>
+                <input id="question-count" class="form-control count-input" type="number" inputmode="numeric" min="1" step="1"
+                  [max]="maxQuestionCount()" [value]="requestedCount() ?? ''" [disabled]="isLaunching() || !maxQuestionCount()"
+                  [attr.aria-invalid]="!countValid()" aria-describedby="count-hint" (input)="onQuestionCountChange($event)" />
+                <p id="count-hint" [class.field-error]="!countValid()" [class.field-hint]="countValid()">
+                  Choose 1–{{ maxQuestionCount() }} questions.
+                </p>
+              </div>
+            }
+          </section>
+        </div>
+        <section class="card-base lb-stack blueprint" aria-label="Test summary">
+          <header>
+            <h2 class="lb-section-title">Test summary</h2>
+            @for (course of courses(); track course.id) {
+              @if (course.id === courseId()) { <p>{{ course.name }}</p> }
+            }
+          </header>
+          <dl class="blueprint-metrics">
+            <div><dt>Questions</dt><dd>{{ totalQuestions() || '—' }}</dd></div>
+            <div><dt>Duration</dt><dd>{{ durationLabel() || '—' }}</dd></div>
+            <div><dt>Maximum marks</dt><dd>{{ totalQuestions() ? maxMarks() : '—' }}</dd></div>
+            <div><dt>Marking</dt><dd>+{{ correctMarks() }} / −{{ negativeMarks() < 0 ? -negativeMarks() : negativeMarks() }}</dd></div>
+          </dl>
+          @if (!activeMockTest.activeAttempt()) {
+            @if (recoveryError()) {
+              <p role="alert">{{ recoveryError() }}</p>
+              <button class="btn-secondary" (click)="recoverGeneration()">Retry preparation</button>
+            } @else if (isLaunching()) {
+              <div class="lb-stack" role="status"><span>Preparing questions… {{ launchProgress() }}%</span>
+                <app-progress-bar [value]="launchProgress()" [height]="8" [showHeader]="false" /></div>
+            } @else {
+              <button type="button" class="btn-primary" [disabled]="!canLaunch()" (click)="startMockTest()">Prepare test</button>
+            }
+            <p class="field-hint">Your timer begins when you select Start test.</p>
           } @else {
-            <button type="button" class="btn-primary" [disabled]="!canLaunch()" (click)="startMockTest()">Prepare test</button>
+            <p class="field-hint">Finish your current test to prepare another.</p>
           }
-          <p class="field-hint">Your timer begins when you select Start test.</p>
-        } @else {
-          <p class="field-hint">Finish your current test to prepare another.</p>
-        }
-      </section>
+        </section>
+      </div>
     }
   }
 </div>
