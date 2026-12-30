@@ -1,5 +1,6 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { ReactiveFormsModule, FormArray, FormControl } from '@angular/forms';
+import { MoodPicker, avatarSource, defaultAvatar } from '../../shared/components/ui';
 import { AuthFormService } from '../../core/services/auth.form.service';
 import { authStore } from '../auth/store/auth.store';
 import { ToastrService } from 'ngx-toastr';
@@ -8,7 +9,7 @@ import { IonContent } from '@ionic/angular/standalone';
 
 @Component({
   selector: 'app-complete-profile',
-  imports: [ReactiveFormsModule, IonContent],
+  imports: [ReactiveFormsModule, IonContent, MoodPicker],
   templateUrl: './complete-profile.html',
   styleUrl: './complete-profile.css',
 })
@@ -17,7 +18,7 @@ export class CompleteProfile implements OnInit {
   // Theme and UI States
   isDarkMode = false;
   currentStep = signal(1);
-  selectedAvatar = signal('🦊');
+  selectedAvatar = signal<string>(defaultAvatar);
   selectedCommitment = signal('5h');
 
   // Forms
@@ -28,6 +29,7 @@ export class CompleteProfile implements OnInit {
 
   ngOnInit(): void {
     const user = this.store.userData();
+    this.selectedAvatar.set(avatarSource(user?.avatar));
     this.completeProfileForm.patchValue({ userName: user?.userName || '' });
     for (const course of user?.course || []) {
       if (course.id) this.courseFormArray.push(new FormControl(course.id));
@@ -41,10 +43,6 @@ export class CompleteProfile implements OnInit {
   }
 
   // Actions
-  selectAvatar(avatar: string) {
-    this.selectedAvatar.set(avatar);
-  }
-
   setCommitment(hours: string) {
     this.selectedCommitment.set(hours);
   }

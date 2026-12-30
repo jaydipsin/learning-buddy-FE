@@ -8,5 +8,7 @@ export * from './segment-tabs/segment-tabs';
 export * from './skeleton-loader/skeleton-loader';
 export * from './empty-state/empty-state';
 export * from './avatar/avatar';
+export * from './avatar/mood-avatars';
+export * from './avatar/mood-picker';
 export * from './countdown-timer/countdown-timer';
 export * from './question-nav-palette/question-nav-palette';

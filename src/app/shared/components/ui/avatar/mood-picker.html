@@ -1,0 +1,20 @@
+<div class="picker">
+  <div class="heading">
+    <span>Choose your avatar</span>
+    <span class="mood" aria-live="polite">{{ options()[selected()]?.label }}</span>
+  </div>
+  <div class="carousel">
+    <div #track class="track" role="radiogroup" aria-label="Choose your avatar"
+         (keydown)="onKey($event)" (scroll)="onScroll()">
+      @for (item of options(); track item.url; let i = $index) {
+        <button type="button" role="radio" [attr.aria-label]="item.label" [attr.aria-checked]="i === selected()"
+                [attr.tabindex]="i === selected() ? 0 : -1" [class.selected]="i === selected()" (click)="select(i)">
+          <span class="portrait"><app-avatar [name]="item.label" [imageUrl]="item.url" size="xl" /></span>
+          <span class="label">{{ item.label }}</span>
+        </button>
+      }
+    </div>
+    <button type="button" class="step previous" aria-label="Previous mood" [disabled]="selected() === 0" (click)="select(selected() - 1)"><app-study-icon name="right" /></button>
+    <button type="button" class="step next" aria-label="Next mood" [disabled]="selected() === options().length - 1" (click)="select(selected() + 1)"><app-study-icon name="right" /></button>
+  </div>
+</div>

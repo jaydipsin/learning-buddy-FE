@@ -31,6 +31,20 @@ describe('CompleteProfile', () => {
     expect(component).toBeTruthy();
   });
 
+  it('keeps the selected mood when navigating between setup steps', () => {
+    const root: HTMLElement = fixture.nativeElement;
+    const naughty = root.querySelector<HTMLButtonElement>('[aria-label="Naughty"]')!;
+    naughty.click();
+    fixture.detectChanges();
+    expect(component.selectedAvatar()).toBe('/assets/avatars/naughty.webp');
+    component.completeProfileForm.patchValue({ userName: 'Alice' });
+    component.handleNext();
+    fixture.detectChanges();
+    component.handleBack();
+    fixture.detectChanges();
+    expect(root.querySelector('[aria-checked="true"]')?.getAttribute('aria-label')).toBe('Naughty');
+  });
+
   it('does not prepopulate a fake name or allow an empty course selection', () => {
     expect(component.completeProfileForm.value.userName).toBe('');
     expect(component.isStep1Valid()).toBe(false);

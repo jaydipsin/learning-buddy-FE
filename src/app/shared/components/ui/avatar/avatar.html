@@ -2,12 +2,8 @@
   class="avatar-container"
   [ngClass]="['avatar-size-' + size, isPremium ? 'avatar-premium' : '']"
   [attr.title]="name">
-  
-  @if (imageUrl) {
-    <img [src]="imageUrl" [alt]="name" class="avatar-image" />
-  } @else {
-    <span class="avatar-initial">{{ initial() }}</span>
-  }
+
+  <img [src]="source" (error)="failedImage.set(source)" [alt]="name" class="avatar-image" />
 
   @if (isPremium) {
     <span class="avatar-badge-star" title="Premium Scholar">★</span>
