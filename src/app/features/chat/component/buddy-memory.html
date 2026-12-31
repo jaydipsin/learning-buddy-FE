@@ -1,0 +1,67 @@
+<button type="button" class="memory-button" (click)="open()"
+  [disabled]="!chat.memory() || chat.loading() || chat.saving()" aria-haspopup="dialog">
+  <app-study-icon name="spark" /> Memory
+</button>
+<dialog #memoryDialog aria-label="AI Buddy memory" (close)="draft.set(null)">
+  @if (draft(); as note) {
+    <div class="sheet">
+      <header>
+        <h2>Buddy’s memory</h2>
+        <button class="close" type="button" aria-label="Close memory" (click)="memoryDialog.close()">
+          <app-study-icon name="close" />
+        </button>
+      </header>
+      <p>Saved for {{ chat.course()?.name }}. Buddy updates your study note after each reply.</p>
+      @if (confirming()) {
+        <p>Clear your preferences, study note and recent chat for this course?</p>
+        <div class="actions">
+          <button type="button" class="btn-secondary" [disabled]="chat.saving()" (click)="confirming.set(false)">Cancel</button>
+          <button type="button" class="btn-primary" [disabled]="chat.saving()" (click)="save(true)">Clear memory</button>
+        </div>
+      } @else {
+        <form #form="ngForm" (ngSubmit)="save(false)">
+          <div class="pair">
+            <label>Teaching style
+              <select name="style" [(ngModel)]="note.style">
+                <option value="auto">Automatic</option>
+                <option value="hint">Hint first</option>
+                <option value="steps">Step by step</option>
+                <option value="quick">Quick answer</option>
+              </select>
+            </label>
+            <label>Language
+              <select name="language" [(ngModel)]="note.language">
+                <option value="auto">Automatic</option>
+                <option>English</option><option>Hindi</option><option>Hinglish</option>
+              </select>
+            </label>
+          </div>
+          <div class="pair">
+            <label>Study goal
+              <input name="goal" maxlength="100" [(ngModel)]="note.goal" placeholder="e.g. Physics">
+            </label>
+            <label>Minutes per day
+              <input name="minutes" type="number" min="1" max="1440" step="1" [(ngModel)]="note.minutes">
+            </label>
+          </div>
+          <label>Current topic
+            <input name="topic" maxlength="100" [(ngModel)]="note.topic">
+          </label>
+          <label>What I’m stuck on
+            <textarea name="stickingPoint" rows="2" maxlength="160" [(ngModel)]="note.stickingPoint"></textarea>
+          </label>
+          <label>Next step
+            <textarea name="nextStep" rows="2" maxlength="180" [(ngModel)]="note.nextStep"></textarea>
+          </label>
+          <div class="actions">
+            <button type="button" class="clear" [disabled]="chat.saving()" (click)="confirming.set(true)">Clear memory</button>
+            <button type="submit" class="btn-primary" [disabled]="chat.saving() || form.invalid">
+              {{ chat.saving() ? 'Saving…' : 'Save changes' }}
+            </button>
+          </div>
+        </form>
+      }
+      @if (chat.memoryError()) { <p role="alert">{{ chat.memoryError() }}</p> }
+    </div>
+  }
+</dialog>

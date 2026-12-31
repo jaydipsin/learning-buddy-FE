@@ -1,0 +1,20 @@
+:host { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+p, h3, ul, ol { margin: 0; }
+h3 { font: 750 1.08em/1.4 var(--font-heading); letter-spacing: -.015em; }
+strong { font-weight: 700; }
+ul, ol { padding-inline-start: 1.35em; }
+ul { list-style: disc; }
+ol { list-style: decimal; }
+li { padding-inline-start: .3em; }
+li + li { margin-top: 6px; }
+li::marker { color: var(--color-primary-text); font-weight: 700; }
+.math, .formula { color: var(--color-primary-text); font-weight: 600; }
+.formula { padding: 9px 12px; background: var(--color-primary-light); border-radius: 10px; }
+.table-wrap { overflow-x: auto; border: 1px solid var(--color-border); border-radius: 12px; }
+table { width: 100%; border-collapse: collapse; font-size: .92em; line-height: 1.45; }
+th, td { padding: 9px 12px; text-align: start; vertical-align: top; min-width: 7em; }
+th { font-weight: 700; background: var(--color-primary-light); color: var(--color-primary-text); }
+td { border-top: 1px solid var(--color-border); }
+@media (max-width: 580px) {
+  th, td { padding: 8px; min-width: 6em; }
+}

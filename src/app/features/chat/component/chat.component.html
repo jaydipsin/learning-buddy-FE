@@ -1,70 +1,82 @@
-<div class="chat-panel" [class.embedded]="embedded()">
-    <!-- Chat Header -->
-    @if (!embedded()) {
-    <div class="chat-header">
-        <div>
-            <div class="text-xs font-bold text-[var(--color-text-main)]">AI Study Copilot</div>
-            <div class="flex items-center gap-1.5 mt-0.5">
-                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                <span class="text-[10px] text-[var(--color-text-muted)]">Active Context</span>
-            </div>
-        </div>
-        <span class="badge-minimal badge-blue text-[10px]">GPT-4o</span>
-    </div>
-
+<section class="chat-panel" [class.embedded]="embedded()" aria-label="AI Buddy">
+  @if (!embedded()) {
+    <header>
+      <img src="/mascots/buddy-reading.webp" alt="" width="54" height="54">
+      <div><h1>AI Buddy</h1><p>{{ chat.course()?.name || 'Choose a course' }} · Study tutor</p></div>
+      <app-buddy-memory />
+    </header>
+  }
+  <div #messages class="messages" (scroll)="onScroll(messages)" tabindex="0" aria-label="Conversation">
+    @if (chat.restoring()) {
+      <p role="status">Loading recent messages…</p>
+    } @else if (!chat.history().length && !chat.pending()) {
+      <div class="welcome">
+        <app-study-icon name="spark" />
+        <h2>{{ review() ? 'Let’s review your answer' : 'What are you studying today?' }}</h2>
+        <p>Ask about a concept, a formula, or your recent test results.</p>
+      </div>
     }
-    <!-- Chat Messages Body -->
-    <div class="chat-body">
-        @if (chatStore.chatHistory().length === 0) {
-            <div class="p-4 rounded-lg bg-[var(--color-bg-subtle)] border border-[var(--color-border)] text-xs my-auto text-center">
-                <p class="font-bold text-[var(--color-text-main)]">Ask your AI Study Copilot</p>
-                <p class="text-[11px] text-[var(--color-text-muted)] mt-1">
-                    Get instant breakdowns on tough NEET/JEE concepts, formulas, or test mistakes.
-                </p>
-            </div>
+    @for (turn of chat.history(); track turn) {
+      <div class="bubble" [class.student]="turn.role === 'user'">
+        <span class="sr-only">{{ turn.role === 'user' ? 'You' : 'AI Buddy' }}</span>
+        @if (turn.role === 'assistant') {
+          <app-buddy-reply [text]="turn.content" />
+        } @else {
+          <app-study-text [text]="turn.content" />
         }
-
-        @for (msg of chatStore.chatHistory(); track $index) {
-            @if (msg.from === 'assistant') {
-                <div class="flex items-start gap-2">
-                    <div class="chat-bubble-ai">{{ msg.text }}</div>
-                </div>
-            } @else {
-                <div class="flex justify-end">
-                    <div class="chat-bubble-user">{{ msg.text }}</div>
-                </div>
-            }
+      </div>
+    }
+    @if (chat.pending(); as request) {
+      <div class="bubble student">
+        @if (request.review) { <strong>Question {{ request.review.number }} · </strong> }
+        {{ request.message }}
+      </div>
+      @if (chat.reply()) {
+        <div class="bubble"><app-buddy-reply [text]="chat.reply()" /></div>
+      } @else if (chat.loading()) {
+        <p class="thinking" role="status">AI Buddy is thinking…</p>
+      }
+    }
+    @if (chat.error()) {
+      <div class="notice" role="alert">
+        <span>{{ chat.error() }}</span>
+        @if (chat.pending()) {
+          <button type="button" (click)="chat.retry()">Retry</button>
+          <button type="button" (click)="draft.set(chat.pending()!.message); review.set(chat.pending()?.review)">Edit</button>
         }
+      </div>
+    }
+    @if (chat.limited()) { <p role="status">Reply reached its limit. Ask a follow-up for more detail.</p> }
+  </div>
+  @if (!review() && chat.memory()?.topic; as topic) {
+    <button type="button" class="resume" [disabled]="busy()" (click)="send('Continue where we left off.')">
+      <app-study-icon name="book" /> <span>Continue · {{ topic }}</span> <app-study-icon name="arrow" />
+    </button>
+  }
+  @if (review(); as question) {
+    <div class="context">
+      @if (embedded()) { <app-buddy-memory /> }
+      <app-study-icon name="papers" /> Mock test · Question {{ question.number }}
+      <button type="button" aria-label="Remove question context" (click)="review.set(undefined)"><app-study-icon name="close" /></button>
     </div>
-
-    <!-- Suggested Quick Action Chips -->
-    <div class="px-3 pb-2 pt-1 border-t border-[var(--color-border)]">
-        <div class="flex gap-1.5 overflow-x-auto pb-1">
-            <button (click)="sendQuickPrompt('Explain my top 3 weak areas in NEET')"
-                    class="quick-chip">
-                Weak areas
-            </button>
-            <button (click)="sendQuickPrompt('Give me 3 high-yield organic chemistry questions')"
-                    class="quick-chip">
-                Organic drill
-            </button>
-            <button (click)="sendQuickPrompt('Physics mechanics problem-solving strategy')"
-                    class="quick-chip">
-                Physics tips
-            </button>
-        </div>
+  } @else {
+    <div class="prompts" aria-label="Suggested questions">
+      @if (embedded()) { <app-buddy-memory /> }
+      <button type="button" [disabled]="busy()" (click)="send('Which topics should I practise based on my recent tests?')">Weak areas</button>
+      <button type="button" [disabled]="busy()" (click)="send('Help me plan a 20-minute revision session.')">Revision plan</button>
+      <button type="button" [disabled]="busy()" (click)="send('Quiz me on one topic from my course. Ask one question at a time.')">Quiz me</button>
     </div>
-
-    <!-- Chat Input -->
-    <div class="chat-input-area">
-        <div class="relative">
-            <input type="text" [ngModel]="draft()" (ngModelChange)="draft.set($event)" (keyup.enter)="sendMessage()" aria-label="Message your AI mentor"
-                placeholder="Ask a question..." class="chat-input">
-            <button (click)="sendMessage()" class="chat-send-btn" aria-label="Send message">
-                <svg class="w-3.5 h-3.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/>
-                </svg>
-            </button>
-        </div>
-    </div>
-</div>
+  }
+  <form (ngSubmit)="send()">
+    <textarea name="message" rows="2" maxlength="800" aria-label="Message AI Buddy" placeholder="Ask AI Buddy…"
+      [ngModel]="draft()" (ngModelChange)="draft.set($event)" (keydown)="onKey($event)"></textarea>
+    @if (chat.loading()) {
+      <button class="btn-secondary" type="button" (click)="chat.stop()">Stop</button>
+    } @else {
+      <button type="submit" class="btn-primary send" aria-label="Send message" [disabled]="!canSend()">
+        <app-study-icon name="arrow" />
+      </button>
+    }
+  </form>
+  <p class="privacy">Groq processes your question and relevant study context. Manage saved notes in Memory.</p>
+</section>
