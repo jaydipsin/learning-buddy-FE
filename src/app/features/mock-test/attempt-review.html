@@ -66,6 +66,11 @@
         </ul>
         @if (!q.correctLabels.length) { <p>Answer key unavailable for this version.</p> }
         @if (q.explanation) { <h2>Explanation</h2><app-question-prompt [prompt]="q.explanation" /> }
+        @if (q.correctLabels.length && attemptId()) {
+          <a class="btn-secondary" routerLink="/student/chat" [queryParams]="{ attemptId: attemptId(), question: q.number }">
+            <app-study-icon name="spark" /> Ask AI Buddy
+          </a>
+        }
       </article>
       <nav aria-label="Review questions">
         <button class="btn-secondary" [disabled]="position() === 0" (click)="position.set(position() - 1)">Previous</button>

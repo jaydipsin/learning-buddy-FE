@@ -1,0 +1,56 @@
+<ng-template #formatted let-value>
+  @for (part of inline(value); track $index) {
+    @if (part.bold) {
+      <strong><app-study-text [text]="part.value" /></strong>
+    } @else {
+      <app-study-text [class.math]="part.math" [text]="part.value" />
+    }
+  }
+</ng-template>
+@for (block of blocks(); track $index) {
+  @switch (block.kind) {
+    @case ('heading') {
+      <h3><ng-container *ngTemplateOutlet="formatted; context: { $implicit: block.text }" /></h3>
+    }
+    @case ('paragraph') {
+      <p><ng-container *ngTemplateOutlet="formatted; context: { $implicit: block.text }" /></p>
+    }
+    @case ('formula') {
+      <p class="formula"><ng-container *ngTemplateOutlet="formatted; context: { $implicit: block.text }" /></p>
+    }
+    @case ('bullets') {
+      <ul>
+        @for (item of block.items; track $index) {
+          <li><ng-container *ngTemplateOutlet="formatted; context: { $implicit: item }" /></li>
+        }
+      </ul>
+    }
+    @case ('ordered') {
+      <ol>
+        @for (item of block.items; track $index) {
+          <li><ng-container *ngTemplateOutlet="formatted; context: { $implicit: item }" /></li>
+        }
+      </ol>
+    }
+    @case ('table') {
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            @for (cell of block.headings; track $index) {
+              <th scope="col"><ng-container *ngTemplateOutlet="formatted; context: { $implicit: cell }" /></th>
+            }
+          </tr></thead>
+          <tbody>
+            @for (row of block.rows; track $index) {
+              <tr>
+                @for (cell of row; track $index) {
+                  <td><ng-container *ngTemplateOutlet="formatted; context: { $implicit: cell }" /></td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+}
